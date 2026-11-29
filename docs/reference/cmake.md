@@ -361,6 +361,24 @@ The test and its result exist only on a platform that runs the tests. On the pla
 
 The project depends on `sphinx-needs` 9.3 or newer, [sphinx-test-reports](https://sphinx-test-reports.readthedocs.io) and `sphinx-needs-trace`, which brings the page's directives `traceability-findings` and `trace-graph`.
 
+### SPL overview of the kickstart project
+
+Every variant build of the project that `yanga init` creates ends with the step `WritePublishManifest`. It writes `publish_manifest.json` into the build folder and lists the outputs of the build, for example the variant report.
+
+The file `spl_pypeline.yaml` has the six steps that build the SPL report and the SPL overview: `RegisterSplPaths`, `GenerateSplReportConfig`, `SphinxBuildReport`, `WritePublishManifest`, `CollectPublishManifests` and `RenderSplOverview`. See [Generate an SPL Report](https://github.com/yanga-project/yanga-core/blob/main/docs/how-to/spl-report.md) in the yanga-core documentation.
+
+Build the report of each variant, then run the pipeline with the pypeline of the project, because the steps are installed in its environment:
+
+```bash
+yanga run --variant EnglishVariant --platform gtest --target report
+yanga run --variant GermanVariant --platform gtest --target report
+.venv/bin/pypeline run --config-file spl_pypeline.yaml
+```
+
+On Windows the last command is `.venv\Scripts\pypeline run --config-file spl_pypeline.yaml`.
+
+The SPL overview is `.yanga/build/index.html`. It has one card per built variant, with the links to its reports. The SPL report is in `.yanga/build/spl/reports/`. It has the page **Variants** (`docs/variants.md`) and no Traceability Report page, because findings belong to one build. The variant reports have the Traceability Report page and not the page Variants.
+
 ## Auto-emitted targets
 
 Some targets are emitted by Yanga unconditionally — they do not need to be configured per platform in `yanga.yaml`.

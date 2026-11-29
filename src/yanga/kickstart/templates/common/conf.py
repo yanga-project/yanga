@@ -27,9 +27,14 @@ include_patterns = [
     "docs/containers.md",
     "docs/reports.md",
     "docs/traceability.md",
+    "docs/variants.md",
 ]
 
 report_config = SphinxConfig()
+# The findings belong to one build, so the SPL report has no Traceability Report page.
+# The page about the variants is only in the SPL report.
+if report_config.report_data:
+    exclude_patterns.append("docs/traceability.md" if report_config.report_data.has_spl_scope else "docs/variants.md")
 html_context.update(report_config.html_context)
 include_patterns.extend(report_config.include_patterns)
 

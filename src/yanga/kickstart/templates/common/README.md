@@ -31,6 +31,18 @@ yanga run --variant EnglishVariant --platform gtest --target report
 
 Build outputs land in `.yanga/build/variants/<variant>/<platform>/`. The test report is generated at `.yanga/build/variants/<variant>/gtest/reports/index.html`.
 
+## Product line overview
+
+Build the report of each variant, then build the product line overview:
+
+```bash
+yanga run --variant EnglishVariant --platform gtest --target report
+yanga run --variant GermanVariant --platform gtest --target report
+.venv/bin/pypeline run --config-file spl_pypeline.yaml  # on Windows: .venv\Scripts\pypeline run --config-file spl_pypeline.yaml
+```
+
+Use the pypeline of the project, because the steps of `spl_pypeline.yaml` are installed in its environment. Open `.yanga/build/index.html`: it shows each variant with its builds and the links to their reports. The SPL report is in `.yanga/build/spl/reports/`.
+
 ## Project layout
 
 | Path | Content |
@@ -40,6 +52,7 @@ Build outputs land in `.yanga/build/variants/<variant>/<platform>/`. The test re
 | `yanga.yaml` | The build pipeline |
 | `poks.json` | Pinned build tools (compiler, CMake, Ninja) |
 | `KConfig` | The feature model; variants select features via `config_*.txt` files |
+| `spl_pypeline.yaml`, `spl_overview.html.jinja` | The pipeline and the page template of the product line overview |
 | `docs/`, `index.md`, `conf.py` | Sphinx documentation and report configuration |
 
 ## Working in VS Code
