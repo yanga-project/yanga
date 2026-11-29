@@ -345,6 +345,22 @@ In `index.md`, `report_data.files(...)` gives the toctree lines of the entries t
 
 The project that `yanga init` creates lays out its variant report this way: a Components chapter and a Containers chapter with the entries of each component and container, the feature configuration, a Reports chapter with All components, All containers, Variant and Overall, and the untagged entries last (`index.md`, `docs/components.md`, `docs/containers.md`, `docs/reports.md`).
 
+### Trace model of the kickstart project
+
+The project that `yanga init` creates traces a specification to its implementation, its test and the test result. A trace item is one element of this chain; sphinx-needs calls it a "need". The model is in the project's `conf.py`:
+
+* Three types: `spec` (Specification), `impl` (Implementation) and `test` (Test Case).
+* Three link types: `implements` (an implementation to its specification), `tests` (a test to its specification) and `results` (a test to its test results). A test titled `Suite.Case` gets the results of that gtest case; nobody writes this link by hand.
+* Five rules: `test-results-required`, `test-traces-to-spec`, `impl-traces-to-spec`, and the warnings `spec-is-tested` and `spec-is-implemented`.
+
+The specification of the `greeter` component is in `greeter.md`. Its implementation and its test are `@trace` blocks in the comments of `greeter.c` and `greeter_test.cc`, which clanguru turns into trace items.
+
+The page **Traceability Report** (`docs/traceability.md`) is in the variant report and in every component report. It lists the trace items that break a rule, and it links the trace graph. A finding never fails the build. Every report build also writes `needs.json`.
+
+The test and its result exist only on a platform that runs the tests. On the platform `gtest` a new project has no finding. On `host_exe` no test is built, so the page shows `spec-is-tested` for the greeter's specification.
+
+The project depends on `sphinx-needs` 9.3 or newer, [sphinx-test-reports](https://sphinx-test-reports.readthedocs.io) and `sphinx-needs-trace`, which brings the page's directives `traceability-findings` and `trace-graph`.
+
 ## Auto-emitted targets
 
 Some targets are emitted by Yanga unconditionally — they do not need to be configured per platform in `yanga.yaml`.

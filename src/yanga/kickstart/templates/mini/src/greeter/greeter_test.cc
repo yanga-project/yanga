@@ -11,12 +11,14 @@ const char *greeting = "Hallo, Welt!";
 const char *greeting = "Hello, world!";
 #endif
 /**
- * ```{spec} Test greeting
- *    :id: TEST_G-001
- *    :links: SWDD_G-100
+ * @docs
+ * Make sure it greets in the proper language.
+ * @enddocs
  *
- *    Make sure it greets in the proper language.
- * ```
+ * @trace GreeterTest.Greeting
+ * type: test
+ * id: TEST_G-001
+ * tests: SWDD_G-100
  */
 TEST(GreeterTest, Greeting) {
     EXPECT_STREQ(greeting, get_greeting());

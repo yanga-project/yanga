@@ -9,6 +9,12 @@
 
 {{ report_data.create_component_myst_toc(report_data.component_name) }}
 
+```{toctree}
+:maxdepth: 1
+
+/docs/traceability
+```
+
 {% elif report_data.has_spl_scope %}
 
 # {{ report_data.project_name }} - Product Line Report
@@ -48,6 +54,7 @@
 {% if report_data.files("merged") or report_data.files("variant", "test") or report_data.files("variant", "coverage") or report_data.files("overall") %}
 /docs/reports
 {% endif %}
+/docs/traceability
 {% for file in report_data.untagged() %}
 {{ file }}
 {% endfor %}

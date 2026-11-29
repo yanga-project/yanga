@@ -26,6 +26,7 @@ include_patterns = [
     "docs/components.md",
     "docs/containers.md",
     "docs/reports.md",
+    "docs/traceability.md",
 ]
 
 report_config = SphinxConfig()
@@ -50,6 +51,79 @@ myst_enable_extensions = [
 ]
 extensions.append("sphinx_copybutton")
 extensions.append("sphinx_needs")
+extensions.append("sphinx_test_reports")
+# The Traceability Report page (the findings of the schema rules below) and the trace graph.
+extensions.append("sphinx_needs_trace")
+
+# Every report build writes needs.json.
+needs_build_json = True
+
+# The kinds of work products the hello project traces.
+needs_types = [
+    {"directive": "spec", "title": "Specification", "prefix": "S_", "color": "#FEDCD2", "style": "node"},
+    {"directive": "impl", "title": "Implementation", "prefix": "I_", "color": "#DF744A", "style": "node"},
+    {"directive": "test", "title": "Test Case", "prefix": "T_", "color": "#DCB239", "style": "node"},
+]
+
+needs_links = {
+    # sphinx-test-reports links a test result to its suite and its file with the default link type.
+    "links": {"incoming": "contains", "outgoing": "is part of"},
+    # An implementation to the specification it implements.
+    "implements": {"incoming": "is implemented by", "outgoing": "implements"},
+    # A test to the specification it tests.
+    "tests": {"incoming": "is tested by", "outgoing": "tests"},
+    # A test to its test results.
+    # A test titled `Suite.Case` (clanguru's `{{ gtest.test }}`) links every gtest result of that test.
+    # The rule drops the `Prefix/` of a parametrized suite and the `/N` of each instance.
+    "results": {
+        "incoming": "is resulted from",
+        "outgoing": "results",
+        "default": (
+            "[[links_from_filter(\"type == 'testcase'"
+            " and current_need['title'].split('.')[0] in classname.split('/')"
+            " and case.split('/')[0] == current_need['title'].split('.')[1]\")]]"
+        ),
+    },
+}
+
+# The traceability rules. Their findings are written to schema_violations.json and shown on the
+# Traceability Report page; they never fail the build, because yanga builds without `-W`.
+SPEC = {"local": {"properties": {"type": {"const": "spec"}}}}
+TEST = {"local": {"properties": {"type": {"const": "test"}}}}
+IMPL = {"local": {"properties": {"type": {"const": "impl"}}}}
+
+needs_schema_definitions = {
+    "schemas": [
+        {
+            # A typo in the title or a test that did not run leaves a test without a result.
+            "id": "test-results-required",
+            "select": {"properties": {"type": {"const": "test"}}},
+            "validate": {"local": {"properties": {"results": {"minItems": 1}}, "required": ["results"]}},
+        },
+        {
+            "id": "test-traces-to-spec",
+            "select": {"properties": {"type": {"const": "test"}}},
+            "validate": {"network": {"tests": {"items": SPEC, "contains": SPEC, "minContains": 1}}},
+        },
+        {
+            "id": "impl-traces-to-spec",
+            "select": {"properties": {"type": {"const": "impl"}}},
+            "validate": {"network": {"implements": {"items": SPEC, "contains": SPEC, "minContains": 1}}},
+        },
+        {
+            "id": "spec-is-tested",
+            "severity": "warning",
+            "select": {"properties": {"type": {"const": "spec"}}},
+            "validate": {"network_back": {"tests": {"contains": TEST, "minContains": 1}}},
+        },
+        {
+            "id": "spec-is-implemented",
+            "severity": "warning",
+            "select": {"properties": {"type": {"const": "spec"}}},
+            "validate": {"network_back": {"implements": {"contains": IMPL, "minContains": 1}}},
+        },
+    ]
+}
 
 html_theme = "sphinx_rtd_theme"
 html_show_sourcelink = True
