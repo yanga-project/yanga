@@ -1,8 +1,12 @@
+import json
+import re
+import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, TypeVar
 
 from py_app_dev.core.find import find_elements_of_type
+from yanga_core.commands.run import RunCommand, RunCommandConfig
 
 T = TypeVar("T")
 
@@ -42,3 +46,32 @@ def write_file(file: Path, content: str) -> Path:
 
 def this_repository_root_dir() -> Path:
     return Path(__file__).parent.parent.absolute()
+
+
+def build_report(project_dir: Path, platform: str, variant: str, component_name: str | None = None) -> Path:
+    """Build the report target and return the folder of the report."""
+    config = RunCommandConfig(project_dir, platform, variant, not_interactive=True, target="report", component_name=component_name)
+    assert 0 == RunCommand().do_run(config)
+    build_dir = project_dir / ".yanga/build/variants" / variant / platform
+    if platform == "host_exe":
+        build_dir = build_dir / "Debug"
+    return build_dir / component_name / "reports" if component_name else build_dir / "reports"
+
+
+def project_pypeline(project_dir: Path) -> Path:
+    return project_dir / (".venv/Scripts/pypeline.exe" if sys.platform == "win32" else ".venv/bin/pypeline")
+
+
+NO_FINDINGS = "No findings: every trace item of this report satisfies the traceability rules."
+
+
+def read_findings_file(report_dir: Path) -> list[tuple[str, str]]:
+    """The findings of a report as (rule, trace item): the rule is the first part of a finding's schema path, without its index."""
+    report = json.loads((report_dir / "schema_violations.json").read_text(encoding="utf-8"))
+    return [(re.sub(r"\[\d+\]$", "", warning["details"]["schema_path"].split(" > ")[0]), need) for need, warnings in report["validation_warnings"].items() for warning in warnings]
+
+
+def read_needs(report_dir: Path) -> dict[str, dict[str, Any]]:
+    needs_json = json.loads((report_dir / "needs.json").read_text(encoding="utf-8"))
+    needs: dict[str, dict[str, Any]] = needs_json["versions"][needs_json["current_version"]]["needs"]
+    return needs

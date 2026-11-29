@@ -1,33 +1,9 @@
-import json
 import re
 import runpy
 from pathlib import Path
-from typing import Any
 
-from yanga_core.commands.run import RunCommand, RunCommandConfig
-
+from tests.utils import NO_FINDINGS, build_report, read_findings_file, read_needs
 from yanga.kickstart.create import KickstartProject
-
-NO_FINDINGS = "No findings: every trace item of this report satisfies the traceability rules."
-
-
-def build_report(project_dir: Path, component_name: str | None = None) -> Path:
-    config = RunCommandConfig(project_dir, "gtest", "EnglishVariant", not_interactive=True, target="report", component_name=component_name)
-    assert 0 == RunCommand().do_run(config)
-    gtest_dir = project_dir / ".yanga/build/variants/EnglishVariant/gtest"
-    return gtest_dir / component_name / "reports" if component_name else gtest_dir / "reports"
-
-
-def read_findings_file(report_dir: Path) -> list[tuple[str, str]]:
-    """The findings of a report as (rule, trace item): the rule is the first part of a finding's schema path, without its index."""
-    report = json.loads((report_dir / "schema_violations.json").read_text(encoding="utf-8"))
-    return [(re.sub(r"\[\d+\]$", "", warning["details"]["schema_path"].split(" > ")[0]), need) for need, warnings in report["validation_warnings"].items() for warning in warnings]
-
-
-def read_needs(report_dir: Path) -> dict[str, dict[str, Any]]:
-    needs_json = json.loads((report_dir / "needs.json").read_text(encoding="utf-8"))
-    needs: dict[str, dict[str, Any]] = needs_json["versions"][needs_json["current_version"]]["needs"]
-    return needs
 
 
 def graph_link_target(page: str) -> str:
@@ -51,7 +27,7 @@ def test_conf_has_trace_model(tmp_path: Path) -> None:
 
 
 def test_variant_report_has_complete_trace_chain(mini_project: Path) -> None:
-    report_dir = build_report(mini_project)
+    report_dir = build_report(mini_project, "gtest", "EnglishVariant")
 
     page = (report_dir / "docs/traceability.html").read_text(encoding="utf-8")
     assert NO_FINDINGS in page
@@ -68,12 +44,12 @@ def test_variant_report_has_complete_trace_chain(mini_project: Path) -> None:
     assert len(kept_lines) < len(greeter_test_lines), "The test has no 'tests: SWDD_G-100' line"
     greeter_test.write_text("".join(kept_lines), encoding="utf-8")
 
-    findings = set(read_findings_file(build_report(mini_project)))
+    findings = set(read_findings_file(build_report(mini_project, "gtest", "EnglishVariant")))
     assert {("spec-is-tested", "SWDD_G-100"), ("test-traces-to-spec", "TEST_G-001")} <= findings
 
 
 def test_component_report_opens_graph_on_component(mini_project: Path) -> None:
-    report_dir = build_report(mini_project, "greeter")
+    report_dir = build_report(mini_project, "gtest", "EnglishVariant", "greeter")
 
     page = (report_dir / "docs/traceability.html").read_text(encoding="utf-8")
     assert graph_link_target(page).endswith("trace_graph.html#start=greeter")

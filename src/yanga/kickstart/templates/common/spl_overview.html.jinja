@@ -42,6 +42,9 @@
     {%- if variant.description %}
     <p class="desc">{{ variant.description }}</p>
     {%- endif %}
+    {%- for report in variant.reports %}
+    <p><a href="{{ report.link }}">{{ report.name }}</a></p>
+    {%- endfor %}
     <table>
     {%- for build in variant.builds %}
       <tr>

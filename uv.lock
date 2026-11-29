@@ -3279,7 +3279,7 @@ requires-dist = [
     { name = "pyyaml", marker = "extra == 'zephyr'", specifier = ">=6" },
     { name = "requests", marker = "extra == 'zephyr'", specifier = ">=2.32.4" },
     { name = "typer", specifier = ">=0,<1" },
-    { name = "yanga-core", specifier = ">=0.18,<1" },
+    { name = "yanga-core", specifier = ">=0.19,<1" },
 ]
 provides-extras = ["zephyr"]
 
@@ -3304,7 +3304,7 @@ dev = [
 
 [[package]]
 name = "yanga-core"
-version = "0.18.0"
+version = "0.19.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "clanguru" },
@@ -3317,9 +3317,9 @@ dependencies = [
     { name = "pypeline-runner" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ec/12/efbcd895c509a22713d39ac319bfefe213d91f2342636b8a1687ce48954f/yanga_core-0.18.0.tar.gz", hash = "sha256:fcb9aafba9a05734ab6779539261fcd3be408bdfaaf27714e6e6d4e258f3ffd2", size = 48787, upload-time = "2026-11-22T18:39:46.75Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3f/55/200ea02cf26562bb26dfbf6fe049a404de69937f3f199514bd640e29185a/yanga_core-0.19.0.tar.gz", hash = "sha256:3f5c4ed6acf28214616a1aba9f00ec29b334d19beb7ca787359e14e67f9831f9", size = 50841, upload-time = "2026-11-29T17:49:34.494Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e4/3a/b9993c16d9f8f4ca7a8be7de7818ddfed05e20b699af83c0213178ccb95f/yanga_core-0.18.0-py3-none-any.whl", hash = "sha256:0642c2d75f1b8db3d077d80083ae82d3c01bf3c8c1b2a7a044f6e2d47be38f7b", size = 68906, upload-time = "2026-11-22T18:39:45.433Z" },
+    { url = "https://files.pythonhosted.org/packages/0f/ac/4d50cff50708af496646986a21521d0de782f870eec23fc19c9ad2597b30/yanga_core-0.19.0-py3-none-any.whl", hash = "sha256:564b4f621e9c2908eb2ee0dab7dbf8a3c78f7eb154c2995807ff3084d2f23ada", size = 72033, upload-time = "2026-11-29T17:49:33.45Z" },
 ]
 
 [[package]]
