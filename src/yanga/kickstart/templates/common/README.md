@@ -43,6 +43,8 @@ yanga run --variant GermanVariant --platform gtest --target report
 
 Use the pypeline of the project, because the steps of `spl_pypeline.yaml` are installed in its environment. Open `.yanga/build/index.html`: it shows each variant with its builds and the links to their reports. The SPL report is in `.yanga/build/spl/reports/`.
 
+Each variant also has an aggregated report in `.yanga/build/variants/<variant>/aggregated/reports/`, linked on the variant's card. It merges the trace items of all builds of the variant. Build each variant on both platforms (`host_exe` and `gtest`) to see it answer the warning of the `host_exe` build: the specification of the greeter has no test there, because `host_exe` builds no tests, but the `gtest` build tests it.
+
 ## Project layout
 
 | Path | Content |

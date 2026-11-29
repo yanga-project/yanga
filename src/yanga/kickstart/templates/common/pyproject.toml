@@ -28,4 +28,5 @@ dependencies = [
   "sphinxcontrib-plantuml>=0.29,<1",
   "west>=1,<2",
   "yanga>=2,<3",
+  "yanga-core[trace]>=0.19,<1",
 ]

@@ -31,12 +31,25 @@ include_patterns = [
 ]
 
 report_config = SphinxConfig()
-# The findings belong to one build, so the SPL report has no Traceability Report page.
-# The page about the variants is only in the SPL report.
-if report_config.report_data:
-    exclude_patterns.append("docs/traceability.md" if report_config.report_data.has_spl_scope else "docs/variants.md")
-html_context.update(report_config.html_context)
-include_patterns.extend(report_config.include_patterns)
+report_data = report_config.report_data
+if report_data and report_data.has_variant_aggregated_scope:
+    # The variant aggregated report has its own two pages and reads its trace items from the merged file of all builds.
+    html_context["variant"] = report_data.variant_name
+    include_patterns = ["docs/aggregated/**"]
+    if merged := report_data.files("trace-items"):
+        # needimport reads a path that starts with "/" from the source folder, which is the project folder.
+        needs_import_keys = {"merged": merged[0]}
+    else:
+        # Nothing was merged, so the page that imports the merged file is left out.
+        exclude_patterns.append("docs/aggregated/trace_items.md")
+else:
+    exclude_patterns.append("docs/aggregated/**")
+    # The findings belong to one build, so the SPL report has no Traceability Report page.
+    # The page about the variants is only in the SPL report.
+    if report_data:
+        exclude_patterns.append("docs/traceability.md" if report_data.has_spl_scope else "docs/variants.md")
+    html_context.update(report_config.html_context)
+    include_patterns.extend(report_config.include_patterns)
 
 project = report_config.project
 

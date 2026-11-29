@@ -1,25 +1,23 @@
 import json
 import re
-import sys
 from pathlib import Path
 
 import yaml
 from py_app_dev.core.subprocess import SubprocessExecutor
-from yanga_core.commands.run import RunCommand, RunCommandConfig
 
+from tests.utils import build_report, project_pypeline
 from yanga.kickstart.create import KickstartProject
 
-SPL_STEPS = ["RegisterSplPaths", "GenerateSplReportConfig", "SphinxBuildReport", "WritePublishManifest", "CollectPublishManifests", "RenderSplOverview"]
+SPL_STEPS = [
+    "RegisterSplPaths",
+    "GenerateSplReportConfig",
+    "SphinxBuildReport",
+    "WritePublishManifest",
+    "CollectPublishManifests",
+    "BuildVariantAggregatedReports",
+    "RenderSplOverview",
+]
 VARIANTS = {"EnglishVariant": "Say hello in English.", "GermanVariant": "Say hello in German."}
-
-
-def build_variant_report(project_dir: Path, variant: str) -> Path:
-    assert 0 == RunCommand().do_run(RunCommandConfig(project_dir, "gtest", variant, not_interactive=True, target="report"))
-    return project_dir / ".yanga/build/variants" / variant / "gtest"
-
-
-def project_pypeline(project_dir: Path) -> Path:
-    return project_dir / (".venv/Scripts/pypeline.exe" if sys.platform == "win32" else ".venv/bin/pypeline")
 
 
 def test_project_has_spl_pipeline(tmp_path: Path) -> None:
@@ -34,7 +32,7 @@ def test_project_has_spl_pipeline(tmp_path: Path) -> None:
 
 def test_spl_overview_links_variant_reports(mini_project: Path) -> None:
     for variant in VARIANTS:
-        manifest = json.loads((build_variant_report(mini_project, variant) / "publish_manifest.json").read_text(encoding="utf-8"))
+        manifest = json.loads((build_report(mini_project, "gtest", variant).parent / "publish_manifest.json").read_text(encoding="utf-8"))
         report_links = [entry["link"] for entry in manifest["entries"] if entry["kind"] == "REPORT"]
         assert f"variants/{variant}/gtest/reports/index.html" in report_links
 

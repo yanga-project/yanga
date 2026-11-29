@@ -16,6 +16,11 @@ pipeline:
   - step: CollectPublishManifests
     description: Read the manifests the variant builds left under .yanga/build/variants
     module: yanga_core.steps.collect_publish_manifests
+  - step: BuildVariantAggregatedReports
+    description: Merge the trace items of each variant's builds and build its aggregated traceability report
+    module: yanga_core.steps.build_variant_aggregated_reports
+    config:
+      root_doc: docs/aggregated/index
   - step: RenderSplOverview
     description: Fill spl_overview.html.jinja and write .yanga/build/index.html
     module: yanga_core.steps.render_spl_overview

@@ -365,7 +365,7 @@ The project depends on `sphinx-needs` 9.3 or newer, [sphinx-test-reports](https:
 
 Every variant build of the project that `yanga init` creates ends with the step `WritePublishManifest`. It writes `publish_manifest.json` into the build folder and lists the outputs of the build, for example the variant report.
 
-The file `spl_pypeline.yaml` has the six steps that build the SPL report and the SPL overview: `RegisterSplPaths`, `GenerateSplReportConfig`, `SphinxBuildReport`, `WritePublishManifest`, `CollectPublishManifests` and `RenderSplOverview`. See [Generate an SPL Report](https://github.com/yanga-project/yanga-core/blob/main/docs/how-to/spl-report.md) in the yanga-core documentation.
+The file `spl_pypeline.yaml` has the seven steps that build the SPL report, the variant aggregated reports and the SPL overview: `RegisterSplPaths`, `GenerateSplReportConfig`, `SphinxBuildReport`, `WritePublishManifest`, `CollectPublishManifests`, `BuildVariantAggregatedReports` and `RenderSplOverview`. See [Generate an SPL Report](https://github.com/yanga-project/yanga-core/blob/main/docs/how-to/spl-report.md) in the yanga-core documentation.
 
 Build the report of each variant, then run the pipeline with the pypeline of the project, because the steps are installed in its environment:
 
@@ -378,6 +378,16 @@ yanga run --variant GermanVariant --platform gtest --target report
 On Windows the last command is `.venv\Scripts\pypeline run --config-file spl_pypeline.yaml`.
 
 The SPL overview is `.yanga/build/index.html`. It has one card per built variant, with the links to its reports. The SPL report is in `.yanga/build/spl/reports/`. It has the page **Variants** (`docs/variants.md`) and no Traceability Report page, because findings belong to one build. The variant reports have the Traceability Report page and not the page Variants.
+
+### Variant aggregated report of the kickstart project
+
+The variant aggregated report merges the trace items of all builds of one variant. It answers the warning of a single build. In the hello project, the Traceability Report page of the `host_exe` build warns that the specification of the greeter has no test, because `host_exe` builds no tests. The `gtest` build tests it. The aggregated report of the variant sees both builds and shows no finding.
+
+The step `BuildVariantAggregatedReports` of `spl_pypeline.yaml` builds it. It sits between `CollectPublishManifests` and `RenderSplOverview`, and its `root_doc` is `docs/aggregated/index`. The page `docs/aggregated/index.md` shows the totals and the findings with the builds of each trace item, and it links the trace graph. The page `docs/aggregated/trace_items.md` imports the merged trace items. The branch in `conf.py` builds only these two pages in this report, and leaves them out of every other report.
+
+The report is written to `.yanga/build/variants/<variant>/aggregated/reports/`. The SPL overview links it on the card of the variant, above the builds. Build each variant on both platforms to see the effect.
+
+The project depends on `yanga-core[trace]`, which brings `sphinx-needs-trace` for the merge.
 
 ## Auto-emitted targets
 
