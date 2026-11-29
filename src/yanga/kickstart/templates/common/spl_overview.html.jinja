@@ -1,0 +1,65 @@
+{#- SPL overview. RenderSplOverview renders this to .yanga/build/index.html; every link is relative to that folder. -#}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ overview.project_name }} - Product Line</title>
+<style>
+  body { margin: 0; background: #f6f7f9; color: #1d2330; font: 15px/1.5 system-ui, sans-serif; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 32px 16px; }
+  h1 { margin: 0 0 4px; }
+  .meta, .desc { color: #636b7a; }
+  .card { background: #fff; border: 1px solid #e3e6eb; border-radius: 8px; padding: 16px 20px; margin-top: 16px; }
+  .card h2 { margin: 0 0 8px; font-size: 19px; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 6px 0; border-top: 1px solid #e3e6eb; vertical-align: top; }
+  td.when { text-align: right; white-space: nowrap; color: #636b7a; }
+  a { color: #2f6fdb; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>{{ overview.project_name }}</h1>
+  <div class="meta">
+    {%- if overview.commit %}Commit <code>{{ overview.commit[:7] }}</code> &middot; {% endif %}Generated {{ overview.generated_at[:16] | replace("T", " ") }} UTC
+  </div>
+
+  {%- if overview.documentation %}
+  <section class="card">
+    <h2>Product line documentation</h2>
+    <ul>
+      {%- for entry in overview.documentation %}
+      <li><a href="{{ entry.link }}">{{ entry.name }}</a></li>
+      {%- endfor %}
+    </ul>
+  </section>
+  {%- endif %}
+
+  {%- for variant in overview.variants %}
+  <section class="card">
+    <h2>{{ variant.name }}</h2>
+    {%- if variant.description %}
+    <p class="desc">{{ variant.description }}</p>
+    {%- endif %}
+    <table>
+    {%- for build in variant.builds %}
+      <tr>
+        <td>
+          <b>{{ build.platform }}{% if build.build_type %} &middot; {{ build.build_type }}{% endif %}</b><br>
+          {%- for entry in build.reports %}
+          <a href="{{ entry.link }}">{{ entry.name }}</a>
+          {%- endfor %}
+          {%- for entry in build.artifacts %}
+          <a href="{{ entry.link }}" download>{{ entry.name }}</a>
+          {%- endfor %}
+        </td>
+        <td class="when">{{ build.build_time[:16] | replace("T", " ") }}</td>
+      </tr>
+    {%- endfor %}
+    </table>
+  </section>
+  {%- endfor %}
+</div>
+</body>
+</html>

@@ -1,7 +1,3 @@
----
-orphan: true
----
-
 # Traceability Report
 
 ```{traceability-findings}

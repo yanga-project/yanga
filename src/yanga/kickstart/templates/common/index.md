@@ -28,6 +28,7 @@
 {% for file in report_data.get_variant_files_list() %}
 {{ file }}
 {% endfor %}
+/docs/variants
 
 ```
 

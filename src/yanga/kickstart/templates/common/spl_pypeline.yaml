@@ -1,0 +1,21 @@
+# Builds the SPL report and the SPL overview (.yanga/build/index.html) from the publish manifests of the variant builds.
+# Run it after the variant builds: .venv/bin/pypeline run --config-file spl_pypeline.yaml
+pipeline:
+  - step: RegisterSplPaths
+    description: Read the build directory settings from yanga.ini or pyproject.toml
+    module: yanga_core.steps.register_spl_paths
+  - step: GenerateSplReportConfig
+    description: Write the report config that makes index.md render its SPL branch
+    module: yanga_core.steps.generate_spl_report_config
+  - step: SphinxBuildReport
+    description: Build conf.py and index.md into .yanga/build/spl/reports
+    module: yanga_core.steps.sphinx_build_report
+  - step: WritePublishManifest
+    description: Record the SPL documentation in .yanga/build/spl/publish_manifest.json
+    module: yanga_core.steps.write_publish_manifest
+  - step: CollectPublishManifests
+    description: Read the manifests the variant builds left under .yanga/build/variants
+    module: yanga_core.steps.collect_publish_manifests
+  - step: RenderSplOverview
+    description: Fill spl_overview.html.jinja and write .yanga/build/index.html
+    module: yanga_core.steps.render_spl_overview
