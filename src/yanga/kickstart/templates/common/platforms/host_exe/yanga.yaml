@@ -39,6 +39,8 @@ platforms:
                 - "_*"
       - step: TestResultsCMakeGenerator
         module: yanga.cmake.test_results
+      - step: SphinxTestReportCMakeGenerator
+        module: yanga.cmake.sphinx_test_report
       # cppcheck is not yet available via poks
       #- step: CppCheckCMakeGenerator
       #  module: yanga.cmake.cppcheck

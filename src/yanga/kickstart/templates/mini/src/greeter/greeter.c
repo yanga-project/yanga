@@ -2,12 +2,14 @@
 #include "autoconf.h"
 
 /**
- * ```{spec} Greeting
- *    :id: SWIMPL_G-001
- *    :links: SWDD_G-100
+ * @docs
+ * Function to return the greeting string based on the configuration.
+ * @enddocs
  *
- *    Function to return the greeting string based on the configuration.
- * ```
+ * @trace Greeting
+ * type: impl
+ * id: SWIMPL_G-001
+ * implements: SWDD_G-100
  */
 const char* get_greeting() {
     #if defined(CONFIG_LANG_DE) && CONFIG_LANG_DE == 1
