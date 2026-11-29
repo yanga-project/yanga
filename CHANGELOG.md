@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.52.0 (2026-11-29)
+
+### Features
+
+- Variant aggregated report in the kickstart template (yanga-018) ([`16fcaa6`](https://github.com/yanga-project/yanga/commit/16fcaa6bee687daa6117795573d13864e3d02bf5))
+- Add the spl pipeline, the spl report and the spl overview to the kickstart template (yanga-017) ([`725a858`](https://github.com/yanga-project/yanga/commit/725a858d0db247e8046d8c24a1a1c569172a69bb))
+- Trace model and traceability report page in the kickstart template (yanga-016) ([`d55d607`](https://github.com/yanga-project/yanga/commit/d55d6070614af5033bcfae1ea3cb7b78ad0cb85c))
+
+### Documentation
+
+- Close yanga-013 ([`d80b8d5`](https://github.com/yanga-project/yanga/commit/d80b8d5de60cff8c26b14f8ba427a3ab0408f344))
+
 ## v2.51.0 (2026-11-24)
 
 ### Features
