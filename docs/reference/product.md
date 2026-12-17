@@ -220,6 +220,8 @@ components:
 ```
 ````
 
+A variant `pytest` test imports the binding as `variant_binding` and the variant's features as `variant_features`, the same names in every variant, so one test file can be listed by several variants. See *A pytest test shared by variants* in [Add component tests](../how-to/add-component-tests.md).
+
 ### Container Components
 
 A container component groups other components, its `subcomponents`, so a variant selects the container instead of listing each part. A container has no `sources`, `include_directories` or `testing` of its own; it may have `docs` and `required_components`.

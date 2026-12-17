@@ -1,4 +1,7 @@
 import importlib.util
+import json
+import os
+import runpy
 import sys
 from pathlib import Path
 from typing import Any, cast
@@ -10,6 +13,7 @@ from pypeline.domain.external_project import ExternalProject
 from yanga_core.domain.components import TestingBlock
 from yanga_core.domain.config import ComponentConfig, TestingBlockConfig
 from yanga_core.domain.execution_context import ExecutionContext, UserRequest, UserRequestScope, UserRequestTarget
+from yanga_core.domain.reports import FeaturesReportRelevantFile
 
 from tests.conftest import make_execution_context
 from tests.utils import assert_element_of_type, find_elements_of_type
@@ -64,24 +68,24 @@ def target_properties(elements: list[CMakeElement], target: str) -> dict[str, st
     return {key: str(value) for props in find_elements_of_type(elements, CMakeSetTargetProperties) if props.target == target for key, value in props.properties.items()}
 
 
-def bind_command(elements: list[CMakeElement], name: str) -> CMakeCustomCommand:
-    return assert_element_of_type(elements, CMakeCustomCommand, lambda cmd: str(cmd.commands[0].command) == "clanguru" and f"--filename {name}_binding " in command_line(cmd))
+def bind_command(elements: list[CMakeElement], binding: str) -> CMakeCustomCommand:
+    return assert_element_of_type(elements, CMakeCustomCommand, lambda cmd: str(cmd.commands[0].command) == "clanguru" and f"--filename {binding} " in command_line(cmd))
 
 
 NO_COVERAGE_OPTIONS = ["-fno-profile-arcs", "-fno-test-coverage", "$<$<AND:$<C_COMPILER_ID:GNU>,$<VERSION_GREATER_EQUAL:$<C_COMPILER_VERSION>,14>>:-fno-condition-coverage>"]
 
 
 @pytest.mark.parametrize(
-    ("name", "build_folder", "object_libraries", "mockup_source", "sources"),
+    ("name", "binding", "build_folder", "object_libraries", "mockup_source", "sources"),
     [
-        ("CompA", "CompA", ["CompA_pytest_PC_lib"], "compA/fake_a.c", ["compA/compA.c"]),
-        ("IntegAB", "IntegAB", ["IntegAB_pytest_PC_lib"], "integ/fake_integ.c", ["compA/compA.c", "compB/compB.c"]),
-        ("mock_variant", "variant_test", ["CompA_pytest_PC_lib", "CompB_pytest_PC_lib"], "fake_os.c", ["compA/compA.c", "compB/compB.c"]),
+        ("CompA", "CompA_binding", "CompA", ["CompA_pytest_PC_lib"], "compA/fake_a.c", ["compA/compA.c"]),
+        ("IntegAB", "IntegAB_binding", "IntegAB", ["IntegAB_pytest_PC_lib"], "integ/fake_integ.c", ["compA/compA.c", "compB/compB.c"]),
+        ("mock_variant", "variant_binding", "variant_test", ["CompA_pytest_PC_lib", "CompB_pytest_PC_lib"], "fake_os.c", ["compA/compA.c", "compB/compB.c"]),
     ],
     ids=["component", "integration-component", "variant"],
 )
 def test_test_scope_builds_its_test_library(
-    tmp_path: Path, output_dir: Path, name: str, build_folder: str, object_libraries: list[str], mockup_source: str, sources: list[str]
+    tmp_path: Path, output_dir: Path, name: str, binding: str, build_folder: str, object_libraries: list[str], mockup_source: str, sources: list[str]
 ) -> None:
     elements = PytestCMakeGenerator(scopes_context(tmp_path), output_dir).generate()
 
@@ -102,18 +106,18 @@ def test_test_scope_builds_its_test_library(
     assert {arg for arg in command_line(partial_link).split() if arg.startswith("$<TARGET_OBJECTS:")} == {f"$<TARGET_OBJECTS:{target}>" for target in linked_objects}
     assert set(linked_objects) <= {str(depend) for depend in partial_link.depends or []}
 
-    bind = bind_command(elements, name)
+    bind = bind_command(elements, binding)
     source_files = " ".join(f"--source-file {(tmp_path / source).as_posix()}" for source in sources)
     assert command_line(bind) == (
-        f"bind --filename {name}_binding --library-name {name}_pytest {source_files} --partial-object-file {partial_object}"
+        f"bind --filename {binding} --library-name {name}_pytest {source_files} --partial-object-file {partial_object}"
         f" --output-dir {build_dir} --compilation-database ${{CMAKE_BUILD_DIR}}/compile_commands.json"
     )
-    assert {str(output) for output in bind.outputs or []} == {f"{build_dir}/{name}_binding{suffix}" for suffix in (".py", "_mocks.c", ".log")}
+    assert {str(output) for output in bind.outputs or []} == {f"{build_dir}/{binding}{suffix}" for suffix in (".py", "_mocks.c", ".log")}
 
     shared = assert_element_of_type(elements, CMakeAddLibrary, lambda lib: lib.target_name == f"{name}_pytest_lib")
     assert shared.type is LibraryType.SHARED
     assert shared.compile_options == NO_COVERAGE_OPTIONS
-    assert shared.files == [output_dir / build_folder / f"{name}_binding_mocks.c"]
+    assert shared.files == [output_dir / build_folder / f"{binding}_mocks.c"]
     link_items = {item for link in find_elements_of_type(elements, CMakeTargetLinkLibraries) if link.target == shared.target_name for item in link.libraries}
     assert link_items == {*linked_objects, "--coverage", LINUX_NO_UNDEFINED}
     expected_properties = {
@@ -143,7 +147,7 @@ def test_bind_takes_the_block_mocking_over_the_platform_mocking(
 
     elements = PytestCMakeGenerator(execution_context, output_dir, {"mocking": platform_mocking} if platform_mocking else None).generate()
 
-    assert command_line(bind_command(elements, "CompA")).endswith(f"--compilation-database ${{CMAKE_BUILD_DIR}}/compile_commands.json{expected_arguments}")
+    assert command_line(bind_command(elements, "CompA_binding")).endswith(f"--compilation-database ${{CMAKE_BUILD_DIR}}/compile_commands.json{expected_arguments}")
 
 
 @pytest.mark.parametrize(
@@ -206,11 +210,11 @@ def test_no_element_uses_the_gtest_names(tmp_path: Path, output_dir: Path) -> No
 
 
 SCOPES = pytest.mark.parametrize(
-    ("name", "build_folder", "test_file", "object_libraries", "sources"),
+    ("name", "binding", "build_folder", "test_file", "object_libraries", "sources"),
     [
-        ("CompA", "CompA", "compA/test_compA.py", ["CompA_pytest_PC_lib"], ["compA/compA.c"]),
-        ("IntegAB", "IntegAB", "integ/test_integ.py", ["IntegAB_pytest_PC_lib"], ["compA/compA.c", "compB/compB.c"]),
-        ("mock_variant", "variant_test", "test_variant.py", ["CompA_pytest_PC_lib", "CompB_pytest_PC_lib"], ["compA/compA.c", "compB/compB.c"]),
+        ("CompA", "CompA_binding", "CompA", "compA/test_compA.py", ["CompA_pytest_PC_lib"], ["compA/compA.c"]),
+        ("IntegAB", "IntegAB_binding", "IntegAB", "integ/test_integ.py", ["IntegAB_pytest_PC_lib"], ["compA/compA.c", "compB/compB.c"]),
+        ("mock_variant", "variant_binding", "variant_test", "test_variant.py", ["CompA_pytest_PC_lib", "CompB_pytest_PC_lib"], ["compA/compA.c", "compB/compB.c"]),
     ],
     ids=["component", "integration-component", "variant"],
 )
@@ -230,7 +234,7 @@ def coverage_target(name: str) -> UserRequest:
 
 @SCOPES
 def test_test_scope_runs_pytest_on_its_test_library(
-    tmp_path: Path, output_dir: Path, name: str, build_folder: str, test_file: str, object_libraries: list[str], sources: list[str]
+    tmp_path: Path, output_dir: Path, name: str, binding: str, build_folder: str, test_file: str, object_libraries: list[str], sources: list[str]
 ) -> None:
     elements = PytestCMakeGenerator(scopes_context(tmp_path), output_dir).generate()
 
@@ -246,14 +250,15 @@ def test_test_scope_runs_pytest_on_its_test_library(
     )
     assert run.working_directory is not None
     assert run.working_directory.to_path() == tmp_path
-    assert {f"{name}_pytest_lib", f"{build_dir}/{name}_binding.py", test_path} <= {Path(str(depend)).as_posix() for depend in run.depends or []}
+    variant_features = [f"{build_dir}/variant_features.py"] if name == "mock_variant" else []
+    assert {f"{name}_pytest_lib", f"{build_dir}/{binding}.py", test_path, *variant_features} <= {Path(str(depend)).as_posix() for depend in run.depends or []}
     target = assert_element_of_type(elements, CMakeCustomTarget, lambda tgt: tgt.name == run_target(name).target_name)
     assert junit in [str(depend) for depend in target.depends or []]
 
 
 @SCOPES
 def test_test_scope_registers_its_junit_file_and_tracefile(
-    tmp_path: Path, output_dir: Path, name: str, build_folder: str, test_file: str, object_libraries: list[str], sources: list[str]
+    tmp_path: Path, output_dir: Path, name: str, binding: str, build_folder: str, test_file: str, object_libraries: list[str], sources: list[str]
 ) -> None:
     execution_context = scopes_context(tmp_path)
 
@@ -322,3 +327,38 @@ def test_variant_without_pytest_sources_gets_no_run_target(tmp_path: Path, outpu
     assert "CompA_pytest_test" in names
     assert "variant_pytest_test" not in names
     assert [entry.target.target_name for entry in execution_context.data_registry.find_data(TestResultFile)] == ["CompA_pytest_test"]
+
+
+@pytest.mark.parametrize(
+    "features",
+    [{"BLINKING": True, "COLOR": "red", "BRIGHTNESS": 42}, None],
+    ids=["features", "no-features"],
+)
+def test_variant_test_gets_its_features_module(tmp_path: Path, output_dir: Path, features: dict[str, Any] | None) -> None:
+    execution_context = scopes_context(tmp_path)
+    if features is not None:
+        json_config_file = tmp_path / "features.json"
+        json_config_file.write_text(json.dumps(features))
+        execution_context.data_registry.insert(FeaturesReportRelevantFile(provider="KConfigGen", json_config_file=json_config_file), "KConfigGen")
+
+    PytestCMakeGenerator(execution_context, output_dir).generate()
+
+    constants = runpy.run_path(str(output_dir.joinpath("variant_test", "variant_features.py")))
+    assert {key: value for key, value in constants.items() if not key.startswith("__")} == (features or {})
+    assert not output_dir.joinpath("CompA", "variant_features.py").exists()
+
+
+def test_unchanged_variant_features_module_is_not_rewritten(tmp_path: Path, output_dir: Path) -> None:
+    execution_context = scopes_context(tmp_path)
+    json_config_file = tmp_path / "features.json"
+    json_config_file.write_text(json.dumps({"BLINKING": True}))
+    execution_context.data_registry.insert(FeaturesReportRelevantFile(provider="KConfigGen", json_config_file=json_config_file), "KConfigGen")
+    module = output_dir.joinpath("variant_test", "variant_features.py")
+    module.parent.mkdir(parents=True)
+    module.write_text("BLINKING = True\n")
+    os.utime(module, ns=(0, 0))
+
+    PytestCMakeGenerator(execution_context, output_dir).generate()
+
+    assert module.read_text() == "BLINKING = True\n"
+    assert module.stat().st_mtime_ns == 0
