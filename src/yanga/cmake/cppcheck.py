@@ -81,7 +81,7 @@ class CppCheckCMakeGenerator(CMakeGenerator):
         elements: list[CMakeElement] = []
         for component in self.execution_context.components:
             sources = component.sources
-            # A container owns no sources; an empty report would only fill the container level with an empty page.
+            # A container owns no sources; an empty report would only add an empty page.
             if not sources:
                 continue
             component_compile_commands_file = self.artifacts_locator.get_component_build_artifact(component.name, BuildArtifact.COMPILE_COMMANDS)

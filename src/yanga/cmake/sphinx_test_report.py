@@ -8,7 +8,7 @@ from yanga_core.domain.generated_file import GeneratedFile
 from yanga_core.domain.reports import ReportRelevantFiles, ReportRelevantFileType
 
 from .cmake_backend import CMakeComment, CMakeCustomTarget, CMakeElement, CMakePath
-from .generator import CMakeGenerator, report_level, subcomponent_names
+from .generator import CMakeGenerator, report_level
 
 
 @dataclass
@@ -40,7 +40,7 @@ TITLE = "Test Results"
 
 class SphinxTestReportCMakeGenerator(CMakeGenerator):
     """
-    Write a `Test Results` page per component, with a section per test framework, for sphinx-test-reports, and merged pages per container and over the variant.
+    Write a `Test Results` page per component, with a section per test framework, for sphinx-test-reports, and merged pages over the variant. A container gets no merged page.
 
     The pages only point at the XML, so they are written at generation time; each is registered with the
     targets that produce the XML, so the report runs the tests first.
@@ -70,20 +70,11 @@ class SphinxTestReportCMakeGenerator(CMakeGenerator):
                 target.target_name,
             )
 
-        containers = [component for component in self.execution_context.components if component.is_container]
-        container_members = {container.name: subcomponent_names(container) for container in containers}
-        for container in containers:
-            container_results = [test_result for test_result in test_results if test_result.target.component_name in container_members[container.name]]
-            target = UserRequest(UserRequestScope.COMPONENT, component_name=container.name, target=UserRequestTarget.TEST)
-            page = self.output_dir / container.name / f"{container.name}_test_report.rst"
-            self._write_merged_page(page, container.name, container_results, target, ["container", container.name, "test"])
-
-        in_containers = {name for names in container_members.values() for name in names}
         component_results = [test_result for test_result in test_results if "component" in self._tags(test_result)]
-        container_results = [test_result for test_result in test_results if "container" in self._tags(test_result) or test_result.target.component_name in in_containers]
+        integration_results = [test_result for test_result in test_results if "integration" in self._tags(test_result)]
         for page_name, results, tags in [
             ("all_components", component_results, ["component", "merged", "test"]),
-            ("all_containers", container_results, ["container", "merged", "test"]),
+            ("all_integrations", integration_results, ["integration", "merged", "test"]),
             ("overall", test_results, ["overall", "test"]),
         ]:
             target = UserRequest(UserRequestScope.VARIANT, target=f"{page_name}_test")

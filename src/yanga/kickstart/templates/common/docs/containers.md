@@ -10,6 +10,8 @@ orphan: true
 
 ## {{ component.path or component.name }}
 
+Subcomponents: {{ component.subcomponents | join(", ") }}
+
 ```{toctree}
 :maxdepth: 1
 

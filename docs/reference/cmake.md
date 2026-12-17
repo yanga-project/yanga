@@ -58,7 +58,7 @@ The mockup sources are built without coverage instrumentation, so they do not co
 
 It builds the test executable, runs it as `<name>_gtest_test` (`variant_gtest_test` for the variant test), and registers the JUnit file and a gcovr tracefile. The phony `<name>_test`, the coverage reports and the merged levels come from `TestResultsCMakeGenerator` (below), which a platform that tests must list after it.
 
-A container component compiles nothing itself. An integration component is a component whose sources include those of the components it integrates; it builds like any component, and all its results are container level results (see [Report entry tags](#report-entry-tags)).
+A container component compiles nothing itself. An integration component is a component whose sources include those of the components it integrates; it builds like any component, and all its results are `integration` level results (see [Report entry tags](#report-entry-tags)).
 
 **Configuration:**
 
@@ -136,7 +136,7 @@ A platform that tests must list this generator after the test generators (`GTest
 
 It creates these targets:
 
-* `<name>_test`: runs every framework of the component, in the order of its `testing` list. `<name>_build` runs the same builds. A container runs the tests of its subcomponents.
+* `<name>_test`: runs every framework of the component, in the order of its `testing` list. `<name>_build` runs the same builds. A container runs the tests of its subcomponents. It gets no coverage report.
 * `test`: runs every framework of the variant test.
 * `<name>_coverage` and `variant_test_coverage`: the coverage report of the component or the variant test, merged over its frameworks.
 
@@ -145,8 +145,7 @@ The coverage reports are gcovr HTML reports in nested mode with the `boost.blue`
 Besides the coverage of each component and of the variant test, the generator merges the coverage per level. It reads only the gcovr JSON tracefiles, so unit and integration counters never mix in a component page or in the all components page.
 
 * `coverage`: all unit components, in `coverage/index.html` of the variant reports directory.
-* `<container>_coverage`: the subcomponents of the container, in the container report. `overall_coverage` copies it to `coverage/<container>` of the variant reports directory.
-* `all_containers_coverage`: the subcomponents of every container and every integration component, in `all_containers_coverage/index.html`.
+* `all_integrations_coverage`: every integration component, in `all_integrations_coverage/index.html`.
 * `overall_coverage`: every component test and the variant test, in `overall_coverage/index.html`.
 
 Each coverage entry is a markdown page named **Coverage**, with one section per coverage tool. The `gcovr` section links the gcovr HTML report. The HTML is not registered as report content itself, so the report lists Coverage once. The chapter that includes the page gives the level. A level without any tracefile gets no target and no report entry. The report entries carry tags, see [Report entry tags](#report-entry-tags).
@@ -169,7 +168,7 @@ platforms:
 
 ## `CppCheckCMakeGenerator`
 
-This generator integrates `cppcheck`, a static analysis tool for C/C++ code. It creates targets to run `cppcheck` on a per-component basis and for the entire variant. The results are generated as XML and then converted to Markdown for inclusion in reports. `cppcheck` reports per component only; the merged container and variant static analysis levels come from `ClangTidyCMakeGenerator`.
+This generator integrates `cppcheck`, a static analysis tool for C/C++ code. It creates targets to run `cppcheck` on a per-component basis and for the entire variant. The results are generated as XML and then converted to Markdown for inclusion in reports. `cppcheck` reports per component only; the merged static analysis levels come from `ClangTidyCMakeGenerator`.
 
 **Use Case:** Performing static code analysis to find bugs and improve code quality.
 
@@ -191,12 +190,13 @@ This generator renders the test results for the reports. For every JUnit report 
 
 sphinx-test-reports derives the need IDs from the directive's `:id:`. The id of gtest is `TR_<NAME>`; the id of another framework is `TR_<NAME>__<FRAMEWORK>`. Non-word characters become `_` and the id is upper case. The gtest ids do not change when another framework joins the page.
 
-It also writes merged pages. For each component of its level, a page has a section with the component's name and a subsection per framework, each with a `test-report` block. The ids hold the page and the test (`TR_<PAGE>__<NAME>` for gtest, `TR_<PAGE>__<NAME>__<FRAMEWORK>` for another framework, where `<PAGE>` is the container name, `ALL_COMPONENTS`, `ALL_CONTAINERS` or `OVERALL`). One JUnit file on several pages then makes distinct needs, and the double underscore keeps a merged id apart from a test page id.
+It also writes merged pages. For each component of its level, a page has a section with the component's name and a subsection per framework, each with a `test-report` block. The ids hold the page and the test (`TR_<PAGE>__<NAME>` for gtest, `TR_<PAGE>__<NAME>__<FRAMEWORK>` for another framework, where `<PAGE>` is `ALL_COMPONENTS`, `ALL_INTEGRATIONS` or `OVERALL`). One JUnit file on several pages then makes distinct needs, and the double underscore keeps a merged id apart from a test page id.
 
-* `<container>_test_report.rst`: the tests of the container's subcomponents, in the container report.
 * `all_components_test_report.rst` (target `all_components_test`): the tests of all unit components.
-* `all_containers_test_report.rst` (target `all_containers_test`): the tests of the components inside containers and of the integration components.
+* `all_integrations_test_report.rst` (target `all_integrations_test`): the tests of the integration components.
 * `overall_test_report.rst` (target `overall_test`): every test, the variant test included.
+
+A container gets no merged test page.
 
 A level without any JUnit file gets no page and no target. The report entries carry tags, see [Report entry tags](#report-entry-tags).
 
@@ -232,7 +232,7 @@ This generator integrates `clang-tidy`, which ships with the clang toolchain and
 * The severity of a check comes from the severity table of [CodeChecker](https://github.com/Ericsson/codechecker) 6.29.3 (Apache-2.0 WITH LLVM-exception), which yanga ships. A check that is not in the table gets `MEDIUM`.
 * Next to the HTML, `clang_tidy_report.sarif` holds every finding and parse failure in SARIF 2.1.0, so other tools (for example a code scanning service or a findings database) can read them. Each result has the check as `ruleId`, the file and line, the message, the `level` (`warning` for a finding, `error` for a parse failure) and the severity as the `severity` property. A file inside the project is a relative URI with the `uriBaseId` `PROJECTROOT`, which `originalUriBaseIds` maps to the project root; a file outside it is a `file://` URI.
 * Files that clang cannot parse are listed in their own **Parse failures** section on the entry page. Findings and parse failures never fail the build.
-* `<container>_lint` reports the findings of the container's subcomponents to `clang_tidy/<container>` in the container reports directory, and `overall_lint` copies it into the variant reports directory. `all_containers_lint` reports the findings of all containers and integration components to `all_containers_clang_tidy` in the variant reports directory. Every static analysis page is named **Static Analysis**; the chapter that includes it gives the level. A container without analysed sources gets no report. The report entries carry tags, see [Report entry tags](#report-entry-tags).
+* `all_integrations_lint` reports the findings of all integration components to `all_integrations_clang_tidy` in the variant reports directory. Every static analysis page is named **Static Analysis**; the chapter that includes it gives the level. A container gets no static analysis page. The report entries carry tags, see [Report entry tags](#report-entry-tags).
 
 **Use Case:** Static code analysis without installing a separate tool next to clang.
 
@@ -307,25 +307,25 @@ Each report entry that a generator registers carries tags. A report template use
 
 A tag says one of three things:
 
-* The level: `component`, `container`, `variant`, `overall`, or `merged` for a page that merges a level.
+* The level: `component`, `integration`, `container`, `variant`, `overall`, or `merged` for a page that merges a level.
 * The kind: `docs`, `sources`, `test`, `coverage` or `static-analysis`; yanga-core's `KConfigGen` tags the feature configuration `[variant, configuration]`.
-* The component name, on the entries of one component or container.
+* The component name, on the entries of one component, integration component or container.
 
 The levels:
 
 * A unit component is neither a container nor an integration component. Its results are `component` results.
-* An integration component (one with `integrates`) tests a group of components, like a container. All its results (docs, sources, test, coverage and static analysis) are `container` results.
-* A container has `container` results, merged over its subcomponents, down to the components that are not containers.
+* An integration component (one with `integrates`) tests a group of components. All its results (docs, sources, test, coverage and static analysis) are `integration` results. The results merged over all integrations carry `integration` too.
+* A container (a component with only `subcomponents`) gets no merged test page, coverage report or static analysis page. Its `compile`, `build` and `test` targets stay. Its own entries, its documentation, are `container` entries. No merged entry carries `container`.
 
 The tags of each generator:
 
 * `ReportCMakeGenerator`: docs page `[<level>, <name>, docs]`, sources page `[<level>, <name>, sources]`.
-* `SphinxTestReportCMakeGenerator`: test page `[<level>, <name>, test]`, variant test page `[variant, test]`, container page `[container, <name>, test]`, all components `[component, merged, test]`, all containers `[container, merged, test]`, overall `[overall, test]`. Each also carries the frameworks of its page, for example `gtest`.
-* `TestResultsCMakeGenerator`: component coverage `[<level>, <name>, coverage]`, variant test `[variant, coverage]`, container `[container, <name>, coverage]`, all components `[component, merged, coverage]`, all containers `[container, merged, coverage]`, overall `[overall, coverage]`. Each also carries `gcovr` and the frameworks whose tracefiles it merges, for example `gtest`.
-* `ClangTidyCMakeGenerator`: component `[<level>, <name>, static-analysis]`, container `[container, <name>, static-analysis]`, all containers `[container, merged, static-analysis]`, all components (`lint`) `[component, merged, static-analysis]`, overall (`overall_lint`) `[overall, static-analysis]`.
+* `SphinxTestReportCMakeGenerator`: test page `[<level>, <name>, test]`, variant test page `[variant, test]`, all components `[component, merged, test]`, all integrations `[integration, merged, test]`, overall `[overall, test]`. Each also carries the frameworks of its page, for example `gtest`.
+* `TestResultsCMakeGenerator`: component coverage `[<level>, <name>, coverage]`, variant test `[variant, coverage]`, all components `[component, merged, coverage]`, all integrations `[integration, merged, coverage]`, overall `[overall, coverage]`. Each also carries `gcovr` and the frameworks whose tracefiles it merges, for example `gtest`.
+* `ClangTidyCMakeGenerator`: component `[<level>, <name>, static-analysis]`, all integrations (`all_integrations_lint`) `[integration, merged, static-analysis]`, all components (`lint`) `[component, merged, static-analysis]`, overall (`overall_lint`) `[overall, static-analysis]`.
 * `CppCheckCMakeGenerator`: component `[<level>, <name>, static-analysis]`. A component without sources, a container for example, gets no report.
 
-The level of a component's own entries is `container` for a container or an integration component, else `component`. A level with nothing in it registers no entry, so there is no empty page.
+The level of a component's own entries is `integration` for an integration component, `container` for a container, else `component`. A level with nothing in it registers no entry, so there is no empty page.
 
 In `index.md`, `report_data.files(...)` gives the toctree lines of the entries that carry all the given tags. For example, a coverage chapter with the merged pages:
 
@@ -343,7 +343,7 @@ In `index.md`, `report_data.files(...)` gives the toctree lines of the entries t
 ```
 ````
 
-The project that `yanga init` creates lays out its variant report this way: a Components chapter and a Containers chapter with the entries of each component and container, the feature configuration, a Reports chapter with All components, All containers, Variant and Overall, and the untagged entries last (`index.md`, `docs/components.md`, `docs/containers.md`, `docs/reports.md`).
+The project that `yanga init` creates lays out its variant report this way: a Components chapter with the entries of each component, a Containers chapter, an Integrations chapter with the entries of each integration component, the feature configuration, a Verification Results chapter with All components, All Integrations, Variant and Overall, and the untagged entries last (`index.md`, `docs/components.md`, `docs/containers.md`, `docs/integrations.md`, `docs/verification_results.md`). The Integrations chapter is in every variant report. When the variant has no integration components, its page says so. The component report and the SPL report do not build this page. The Containers chapter lists each container that has entries of its own, with its pages and its subcomponents. It is in the table of contents, and `docs/containers.md` is built, only when a selected container has such entries.
 
 ### Trace model of the kickstart project
 

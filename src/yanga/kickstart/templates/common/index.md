@@ -49,11 +49,12 @@
 {% if report_data.files("container") %}
 /docs/containers
 {% endif %}
+/docs/integrations
 {% for file in report_data.files("variant", "configuration") %}
 {{ file }}
 {% endfor %}
 {% if report_data.files("merged") or report_data.files("variant", "test") or report_data.files("variant", "coverage") or report_data.files("overall") %}
-/docs/reports
+/docs/verification_results
 {% endif %}
 /docs/traceability
 {% for file in report_data.untagged() %}

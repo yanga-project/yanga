@@ -227,7 +227,7 @@ def test_resolvers_need_default(execution_context: ExecutionContext, output_dir:
     ("name", "expected_tags"),
     [
         ("CompA", [{"component", "CompA", "sources"}, {"component", "CompA", "docs"}]),
-        ("IntegA", [{"container", "IntegA", "sources"}, {"container", "IntegA", "docs"}]),
+        ("IntegA", [{"integration", "IntegA", "sources"}, {"integration", "IntegA", "docs"}]),
         ("group", [{"container", "group", "docs"}]),
     ],
     ids=["unit", "integration", "container"],

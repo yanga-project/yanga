@@ -6,15 +6,15 @@
 
 A component, an integration component and a variant declare one testing block per framework. The report was built for one framework: the test results page and its id are named after the component only (`<name>_test_report.rst`, `TR_<NAME>`), the merged pages give each result one section, and no result or coverage entry says which framework or tool produced it. A second framework's results would overwrite the first, and the merged pages would repeat ids.
 
-The report already has the chapters all components, all containers, variant and overall. More frameworks will come (gtest, pytest, later others such as Tessy), and the report must not grow a page or a chapter with each one.
+The report already has the chapters all components, all integrations, variant and overall. More frameworks will come (gtest, pytest, later others such as Tessy), and the report must not grow a page or a chapter with each one.
 
 ## Decision
 
 The report grows by sections, not by pages:
 
-- **One "Test results" page per entry,** with one section per framework, in the order of the `testing:` list, each with its own counters and its own unique id. gtest's sections keep the ids they have today, on component, container and merged pages. There is no total on the page.
+- **One "Test results" page per entry,** with one section per framework, in the order of the `testing:` list, each with its own counters and its own unique id. gtest's sections keep the ids they have today, on component and merged pages. There is no total on the page.
 - **One "Coverage" page per entry,** a markdown page yanga writes, with one section per coverage tool. The gcovr section links the gcovr HTML in the `./<path>/index.html#http://` form, which `fix_html_links` turns into a working link. The page is the coverage entry; the HTML is no longer registered as HTML content, so the report does not list Coverage twice.
-- **Coverage data that one tool can read is merged.** Each test generator registers a gcovr tracefile per entry; the collector merges every tracefile of that entry. The all components, all containers and overall pages merge every tracefile.
+- **Coverage data that one tool can read is merged.** Each test generator registers a gcovr tracefile per entry; the collector merges every tracefile of that entry. The all components, all integrations and overall pages merge every tracefile of their level. A container gets no merged page.
 - **Every result and coverage entry carries the framework and the coverage tool as tags,** so a report template filters on them as it filters on level and kind.
 - **A run target per framework,** `<name>_<framework>_test`; the phony `<name>_test` and `<name>_coverage` run every framework of the entry. `<name>_report` stays with `ReportCMakeGenerator`: it runs every target that registered a report entry of the component, so it already runs every framework.
 - **A collector generator, `TestResultsCMakeGenerator`,** listed after the test generators, creates the phony targets (`<name>_test`, `<name>_build`, `<name>_coverage` and the variant and merged ones), merges coverage and writes the coverage pages. The test generators only build, run and register.

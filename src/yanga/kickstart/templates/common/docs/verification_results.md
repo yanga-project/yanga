@@ -2,11 +2,11 @@
 orphan: true
 ---
 
-# Reports
+# Verification Results
 
 {% for title, files in [
     ("All components", report_data.files("component", "merged")),
-    ("All containers", report_data.files("container", "merged")),
+    ("All Integrations", report_data.files("integration", "merged")),
     ("Variant", report_data.files("variant", "test") + report_data.files("variant", "coverage")),
     ("Overall", report_data.files("overall")),
 ] %}

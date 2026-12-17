@@ -220,9 +220,9 @@ def test_header_filter_matches_include_directories_with_both_separators(header: 
     ("context_fixture", "expected_targets", "expected_tidy_commands"),
     [
         ("execution_context", ["CompA_lint", "CompBNotTestable_lint", "lint", "overall_lint"], 2),
-        ("container_execution_context", ["tcp_lint", "udp_lint", "group_lint", "net_lint", "all_containers_lint", "lint", "overall_lint"], 2),
+        ("container_execution_context", ["tcp_lint", "udp_lint", "lint", "overall_lint"], 2),
     ],
-    ids=["components", "containers-without-sources-skipped"],
+    ids=["components", "containers-skipped"],
 )
 def test_generate_one_clang_tidy_step_per_source(
     request: pytest.FixtureRequest, context_fixture: str, expected_targets: list[str], expected_tidy_commands: int, output_dir: Path
@@ -242,7 +242,7 @@ def test_generate_one_clang_tidy_step_per_source(
         ([], ["tcp_lint", "udp_lint", "lint", "overall_lint"], ["Run clang-tidy for tcp tcp.cpp", "Run clang-tidy for udp udp.cpp"]),
         (
             ["glue.cpp"],
-            ["tcp_lint", "udp_lint", "test_net_lint", "all_containers_lint", "lint", "overall_lint"],
+            ["tcp_lint", "udp_lint", "test_net_lint", "all_integrations_lint", "lint", "overall_lint"],
             ["Run clang-tidy for tcp tcp.cpp", "Run clang-tidy for udp udp.cpp", "Run clang-tidy for test_net glue.cpp"],
         ),
     ],
@@ -347,10 +347,10 @@ def test_component_reports_are_tagged_as_component_static_analysis(tmp_path: Pat
     ClangTidyCMakeGenerator(execution_context, output_dir).generate()
 
     tags = {entry.target.component_name: set(entry.tags) for entry in execution_context.data_registry.find_data(ReportRelevantFiles) if entry.target.component_name}
-    assert tags == {"tcp": {"component", "tcp", "static-analysis"}, "test_net": {"container", "test_net", "static-analysis"}}
+    assert tags == {"tcp": {"component", "tcp", "static-analysis"}, "test_net": {"integration", "test_net", "static-analysis"}}
 
 
-def test_integration_component_outputs_count_in_all_containers_static_analysis(tmp_path: Path, output_dir: Path) -> None:
+def test_integration_component_outputs_count_in_all_integrations_static_analysis(tmp_path: Path, output_dir: Path) -> None:
     configs = [
         ComponentConfig(name="tcp", path=Path("tcp"), sources=["tcp.cpp"]),
         ComponentConfig(name="test_net", path=Path("itest"), sources=["glue.cpp"], integrates=["tcp"]),
@@ -359,9 +359,9 @@ def test_integration_component_outputs_count_in_all_containers_static_analysis(t
 
     elements = ClangTidyCMakeGenerator(execution_context, output_dir).generate()
 
-    [entry] = [entry for entry in execution_context.data_registry.find_data(ReportRelevantFiles) if entry.target.target_name == "all_containers_lint"]
-    assert set(entry.tags) == {"container", "merged", "static-analysis"}
-    report_dir = "${CMAKE_BUILD_DIR}/reports/all_containers_clang_tidy"
+    [entry] = [entry for entry in execution_context.data_registry.find_data(ReportRelevantFiles) if entry.target.target_name == "all_integrations_lint"]
+    assert set(entry.tags) == {"integration", "merged", "static-analysis"}
+    report_dir = "${CMAKE_BUILD_DIR}/reports/all_integrations_clang_tidy"
     [arguments] = [
         arguments
         for arguments in ([str(argument) for argument in command.commands[0].arguments] for command in find_elements_of_type(elements, CMakeCustomCommand))
@@ -386,9 +386,7 @@ def nested_container_context(tmp_path: Path) -> ExecutionContext:
     ("target_name", "expected_tags", "index_html", "reports_dir", "analysed_components"),
     [
         ("lint", {"component", "merged", "static-analysis"}, "clang_tidy/index.html", "reports", ["CompA", "tcp", "udp"]),
-        ("net_lint", {"container", "net", "static-analysis"}, "clang_tidy/net/index.html", "net/reports", ["tcp", "udp"]),
-        ("group_lint", {"container", "group", "static-analysis"}, "clang_tidy/group/index.html", "group/reports", ["tcp", "udp"]),
-        ("all_containers_lint", {"container", "merged", "static-analysis"}, "all_containers_clang_tidy/index.html", "reports", ["tcp", "udp", "test_net"]),
+        ("all_integrations_lint", {"integration", "merged", "static-analysis"}, "all_integrations_clang_tidy/index.html", "reports", ["test_net"]),
         ("overall_lint", {"overall", "static-analysis"}, "overall_clang_tidy/index.html", "reports", ["CompA", "tcp", "udp", "test_net"]),
     ],
 )
@@ -415,22 +413,21 @@ def test_merged_static_analysis_reads_the_outputs_of_its_level(
     assert target_name in [target.name for target in find_elements_of_type(elements, CMakeCustomTarget)]
 
 
-def test_overall_lint_copies_each_container_report_into_the_variant_report(tmp_path: Path, output_dir: Path) -> None:
-    elements = ClangTidyCMakeGenerator(nested_container_context(tmp_path), output_dir).generate()
+def test_containers_get_no_merged_static_analysis_page(tmp_path: Path, output_dir: Path) -> None:
+    execution_context = nested_container_context(tmp_path)
 
-    copy_commands = {
-        (str(step.arguments[step.arguments.index("copy_directory") + 1]), str(step.arguments[step.arguments.index("copy_directory") + 2])): command
+    elements = ClangTidyCMakeGenerator(execution_context, output_dir).generate()
+
+    expected_targets = {"CompA_lint", "tcp_lint", "udp_lint", "test_net_lint", "lint", "all_integrations_lint", "overall_lint"}
+    assert {target.name for target in find_elements_of_type(elements, CMakeCustomTarget)} == expected_targets
+    assert {entry.target.target_name for entry in execution_context.data_registry.find_data(ReportRelevantFiles)} == expected_targets
+    copied_dirs = {
+        str(step.arguments[step.arguments.index("copy_directory") + 2])
         for command in find_elements_of_type(elements, CMakeCustomCommand)
         for step in command.commands
         if "copy_directory" in step.arguments
     }
-    [lint_target] = [target for target in find_elements_of_type(elements, CMakeCustomTarget) if target.name == "overall_lint"]
-    lint_dependencies = {str(dependency) for dependency in lint_target.depends or []}
-    for name in ["net", "group"]:
-        source_dir = f"${{CMAKE_BUILD_DIR}}/{name}/reports/clang_tidy/{name}"
-        command = copy_commands[(source_dir, f"${{CMAKE_BUILD_DIR}}/reports/clang_tidy/{name}")]
-        assert f"{source_dir}/index.html" in {str(dependency) for dependency in command.depends or []}
-        assert {str(output) for output in command.outputs or []} <= lint_dependencies
+    assert copied_dirs == {f"${{CMAKE_BUILD_DIR}}/reports/clang_tidy/{name}" for name in ["CompA", "tcp", "udp", "test_net"]}
 
 
 @pytest.mark.parametrize(
@@ -439,7 +436,7 @@ def test_overall_lint_copies_each_container_report_into_the_variant_report(tmp_p
         ([ComponentConfig(name="tcp", path=Path("tcp"), sources=["tcp.cpp"])], {"tcp_lint", "lint", "overall_lint"}),
         (
             [ComponentConfig(name="tcp", path=Path("tcp")), ComponentConfig(name="test_net", path=Path("itest"), sources=["glue.cpp"], integrates=["tcp"])],
-            {"test_net_lint", "all_containers_lint", "overall_lint"},
+            {"test_net_lint", "all_integrations_lint", "overall_lint"},
         ),
         ([ComponentConfig(name="tcp", path=Path("tcp"))], set()),
     ],
@@ -454,7 +451,7 @@ def test_merged_static_analysis_is_left_out_for_an_empty_level(tmp_path: Path, o
     assert {target.name for target in find_elements_of_type(elements, CMakeCustomTarget)} == expected_targets
 
 
-@pytest.mark.parametrize("target_name", ["tcp_lint", "net_lint", "test_net_lint", "lint", "all_containers_lint", "overall_lint"])
+@pytest.mark.parametrize("target_name", ["tcp_lint", "test_net_lint", "lint", "all_integrations_lint", "overall_lint"])
 def test_every_static_analysis_page_is_named_static_analysis(tmp_path: Path, output_dir: Path, target_name: str) -> None:
     execution_context = nested_container_context(tmp_path)
 

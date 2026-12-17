@@ -24,8 +24,8 @@ html_context: dict[str, Any] = {
 include_patterns = [
     "index.md",
     "docs/components.md",
-    "docs/containers.md",
-    "docs/reports.md",
+    "docs/integrations.md",
+    "docs/verification_results.md",
     "docs/traceability.md",
     "docs/variants.md",
 ]
@@ -48,6 +48,12 @@ else:
     # The page about the variants is only in the SPL report.
     if report_data:
         exclude_patterns.append("docs/traceability.md" if report_data.has_spl_scope else "docs/variants.md")
+        # The Integrations page is only in the variant report.
+        if report_data.has_component_scope or report_data.has_spl_scope:
+            exclude_patterns.append("docs/integrations.md")
+        # The Containers page is built only when a container has entries of its own.
+        if report_data.files("container"):
+            include_patterns.append("docs/containers.md")
     html_context.update(report_config.html_context)
     include_patterns.extend(report_config.include_patterns)
 
