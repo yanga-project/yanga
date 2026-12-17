@@ -74,7 +74,7 @@ def unit_and_integration_context(tmp_path: Path) -> ExecutionContext:
     ("component_name", "entry_target_name", "expected_tags"),
     [
         ("CompA", "CompA_test", {"component", "CompA", "test", "gtest"}),
-        ("IntegA", "IntegA_test", {"container", "IntegA", "test", "gtest"}),
+        ("IntegA", "IntegA_test", {"integration", "IntegA", "test", "gtest"}),
         (None, "test", {"variant", "test", "gtest"}),
     ],
     ids=["unit", "integration", "variant-test"],
@@ -158,9 +158,8 @@ def merged_test_report_context(tmp_path: Path, output_dir: Path) -> ExecutionCon
 @pytest.mark.parametrize(
     ("target_name", "expected_tags", "listed_tests"),
     [
-        ("net_test", {"container", "net", "test", "gtest"}, ["tcp"]),
         ("all_components_test", {"component", "merged", "test", "gtest"}, ["CompA", "tcp"]),
-        ("all_containers_test", {"container", "merged", "test", "gtest"}, ["IntegA", "tcp"]),
+        ("all_integrations_test", {"integration", "merged", "test", "gtest"}, ["IntegA"]),
         ("overall_test", {"overall", "test", "gtest"}, ["CompA", "IntegA", "tcp", "variant_test"]),
     ],
 )
@@ -180,13 +179,21 @@ def test_merged_test_report_page_lists_the_junit_files_of_its_level(tmp_path: Pa
     blocks = [lines[index + 1 : index + 4] for index, line in enumerate(lines) if line.startswith(".. test-report::")]
     assert sorted(option for block in blocks for option in block if option.startswith("   :file: ")) == [f"   :file: output/{name}/{name}_junit.xml" for name in listed_tests]
     assert all("   :collapse: false" in block and any(option.startswith("   :id: TR_") for option in block) for block in blocks)
-    assert {"mock_variant" if name == "variant_test" else name for name in listed_tests} <= set(lines)
+    names = {"mock_variant" if name == "variant_test" else name for name in listed_tests}
+    assert names <= set(lines)
+    assert page == output_dir / f"{target_name}_report.rst"
+    assert {f"   :id: TR_{target_name.removesuffix('_test').upper()}__{name.upper()}" for name in names} <= set(lines)
     targets = {target.name: {str(depend) for depend in target.depends or []} for target in find_elements_of_type(elements, CMakeCustomTarget)}
-    if registered.target.scope == UserRequestScope.COMPONENT:
-        assert page == output_dir / "net" / "net_test_report.rst"
-        assert target_name not in targets
-    else:
-        assert targets[target_name] == {"variant_gtest_test" if name == "variant_test" else f"{name}_gtest_test" for name in listed_tests}
+    assert targets[target_name] == {"variant_gtest_test" if name == "variant_test" else f"{name}_gtest_test" for name in listed_tests}
+
+
+def test_container_gets_no_merged_test_page(tmp_path: Path, output_dir: Path) -> None:
+    execution_context = merged_test_report_context(tmp_path, output_dir)
+
+    SphinxTestReportCMakeGenerator(execution_context, output_dir).generate()
+
+    assert not registered_entries(execution_context, "net_test")
+    assert not (output_dir / "net" / "net_test_report.rst").exists()
 
 
 def test_merged_page_has_a_subsection_per_framework(tmp_path: Path, output_dir: Path) -> None:
@@ -215,26 +222,25 @@ def test_test_report_ids_are_unique_over_all_pages(tmp_path: Path, output_dir: P
 
     pages = [page for entry in execution_context.data_registry.find_data(ReportRelevantFiles) for page in entry.files_to_be_included]
     report_ids = [line for page in pages for line in page.read_text().splitlines() if line.startswith("   :id: ")]
-    assert len(report_ids) == 4 + 1 + 2 + 2 + 4
+    assert len(report_ids) == 4 + 2 + 1 + 4
     assert len(set(report_ids)) == len(report_ids)
 
 
 def test_merged_page_report_ids_do_not_collide_with_a_component_page_id(tmp_path: Path, output_dir: Path) -> None:
     gtest = [TestingBlockConfig(framework="gtest", sources=["test.cc"])]
     configs = [
-        ComponentConfig(name="app", subcomponents=["main"]),
         ComponentConfig(name="main", path=Path("main"), sources=["main.c"], testing=gtest),
-        ComponentConfig(name="app_main", path=Path("app_main"), sources=["app_main.c"], testing=gtest),
+        ComponentConfig(name="overall_main", path=Path("overall_main"), sources=["overall_main.c"], testing=gtest),
     ]
-    execution_context = make_execution_context(tmp_path, configs, ["app", "app_main"])
-    register_test_results(execution_context, output_dir, ["main", "app_main"], variant_test=False)
+    execution_context = make_execution_context(tmp_path, configs)
+    register_test_results(execution_context, output_dir, ["main", "overall_main"], variant_test=False)
 
     SphinxTestReportCMakeGenerator(execution_context, output_dir).generate()
 
     pages = [page for entry in execution_context.data_registry.find_data(ReportRelevantFiles) for page in entry.files_to_be_included]
     report_ids = [line for page in pages for line in page.read_text().splitlines() if line.startswith("   :id: ")]
     assert len(set(report_ids)) == len(report_ids)
-    assert {"   :id: TR_APP_MAIN", "   :id: TR_APP__MAIN"} <= set(report_ids)
+    assert {"   :id: TR_OVERALL_MAIN", "   :id: TR_OVERALL__MAIN"} <= set(report_ids)
 
 
 @pytest.mark.parametrize(
@@ -244,7 +250,7 @@ def test_merged_page_report_ids_do_not_collide_with_a_component_page_id(tmp_path
         ([], True, {"test", "overall_test"}),
         ([], False, set()),
     ],
-    ids=["no-containers-no-variant-test", "only-variant-test", "no-tests"],
+    ids=["no-integrations-no-variant-test", "only-variant-test", "no-tests"],
 )
 def test_merged_test_report_page_is_left_out_for_an_empty_level(
     unit_and_integration_context: ExecutionContext, output_dir: Path, component_names: list[str], variant_test: bool, expected_targets: set[str]

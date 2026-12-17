@@ -17,8 +17,10 @@ def subcomponent_names(component: Component) -> list[str]:
 
 
 def report_level(component: Component) -> str:
-    """The report level tag of a component's entries: an integration component tests a group of components, like a container."""
-    return "container" if component.is_container or component.integrates else "component"
+    """The report level tag of a component's entries: an integration component tests a group of components; a container has only entries of its own, its docs."""
+    if component.integrates:
+        return "integration"
+    return "container" if component.is_container else "component"
 
 
 class CMakeGenerator(ABC):

@@ -666,7 +666,7 @@ def test_component_and_variant_test_coverage_are_tagged_with_their_level(tmp_pat
 
     tags = {entry.target.target_name: set(entry.tags) for entry in execution_context.data_registry.find_data(ReportRelevantFiles)}
     assert tags["CompA_coverage"] == {"component", "CompA", "coverage", "gcovr", "gtest"}
-    assert tags["IntegA_coverage"] == {"container", "IntegA", "coverage", "gcovr", "gtest"}
+    assert tags["IntegA_coverage"] == {"integration", "IntegA", "coverage", "gcovr", "gtest"}
     assert tags["variant_test_coverage"] == {"variant", "coverage", "gcovr", "gtest"}
 
 
@@ -692,7 +692,7 @@ def merged_coverage_context(tmp_path: Path) -> ExecutionContext:
         ([comp_a_config()], True, {"variant_test_coverage", "overall_coverage"}),
         ([comp_a_config()], False, set()),
     ],
-    ids=["no-containers-no-variant-test", "only-variant-test", "no-tests"],
+    ids=["no-integrations-no-variant-test", "only-variant-test", "no-tests"],
 )
 def test_merged_coverage_is_left_out_for_an_empty_level(tmp_path: Path, output_dir: Path, configs: list[ComponentConfig], variant_test: bool, expected_targets: set[str]) -> None:
     execution_context = make_gtest_context(tmp_path, configs)
@@ -705,7 +705,7 @@ def test_merged_coverage_is_left_out_for_an_empty_level(tmp_path: Path, output_d
     assert {target.name for target in find_elements_of_type(elements, CMakeCustomTarget) if target.name.endswith("coverage")} == expected_targets
 
 
-@pytest.mark.parametrize("target_name", ["CompA_coverage", "IntegA_coverage", "net_coverage", "coverage", "all_containers_coverage", "variant_test_coverage", "overall_coverage"])
+@pytest.mark.parametrize("target_name", ["CompA_coverage", "IntegA_coverage", "coverage", "all_integrations_coverage", "variant_test_coverage", "overall_coverage"])
 def test_every_coverage_page_is_named_coverage(tmp_path: Path, output_dir: Path, target_name: str) -> None:
     execution_context = merged_coverage_context(tmp_path)
 

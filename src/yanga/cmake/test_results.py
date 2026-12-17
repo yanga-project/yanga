@@ -79,7 +79,7 @@ class TestResultsCMakeGenerator(CMakeGenerator):
         The coverage report of each entry and the merged ones, built from the tracefiles only.
 
         Unit and integration counters never mix in the all components report: integration tests count only per
-        container, over all containers and overall.
+        integration component, over all integrations and overall. A container gets no coverage report.
         """
         elements: list[CMakeElement] = []
         artifacts_locator = CoverageArtifactsLocator(self.output_dir, self.execution_context.spl_paths)
@@ -111,26 +111,6 @@ class TestResultsCMakeGenerator(CMakeGenerator):
                     )
                 )
 
-        copied_reports = list(component_files)
-        container_files: list[CoverageRelevantFile] = []
-        for container in (component for component in components.values() if component.is_container):
-            subcomponent_files = [coverage_file for name in subcomponent_names(container) for coverage_file in component_files.get(name, [])]
-            container_files.extend(subcomponent_files)
-            if subcomponent_files:
-                copied_reports.append(container.name)
-                elements.extend(
-                    self._merged_coverage(
-                        UserRequest(UserRequestScope.COMPONENT, component_name=container.name, target=UserRequestTarget.COVERAGE),
-                        f"Merge coverage for container {container.name}",
-                        f"Generate coverage report for container {container.name}",
-                        artifacts_locator.get_component_reports_dir(container.name),
-                        artifacts_locator.get_component_coverage_reports_dir(container.name),
-                        subcomponent_files,
-                        [],
-                        ["container", container.name, "coverage"],
-                    )
-                )
-
         gcovr_html_dir = artifacts_locator.get_variant_coverage_reports_dir()
         # One canonical provider for the variant coverage reports directory. Consumers that write into this dir
         # depend on its stamp; ninja then serializes the make_directory through the dep graph.
@@ -141,7 +121,7 @@ class TestResultsCMakeGenerator(CMakeGenerator):
         # We need to create custom commands to copy them to the variant report directory.
         copy_stamps: list[CMakePath] = []
         component_variant_coverage_html_dirs: list[CMakePath] = []
-        for component_name in copied_reports:
+        for component_name in component_files:
             component_coverage_html_dir = artifacts_locator.get_component_coverage_reports_dir(component_name)
             component_variant_coverage_html_dir = artifacts_locator.get_component_variant_coverage_reports_dir(component_name)
             component_variant_coverage_html_dirs.append(component_variant_coverage_html_dir)
@@ -178,19 +158,17 @@ class TestResultsCMakeGenerator(CMakeGenerator):
                     ["component", "merged", "coverage"],
                 )
             )
-        # A component can sit in several containers; gcovr would count it twice
-        all_containers_files = list({str(coverage_file.json_report): coverage_file for coverage_file in [*container_files, *integration_files]}.values())
-        if all_containers_files:
+        if integration_files:
             elements.extend(
                 self._merged_coverage(
-                    UserRequest(UserRequestScope.VARIANT, target="all_containers_coverage"),
-                    "Merge coverage for all containers",
-                    "Generate coverage report for all containers",
+                    UserRequest(UserRequestScope.VARIANT, target="all_integrations_coverage"),
+                    "Merge coverage for all integrations",
+                    "Generate coverage report for all integrations",
                     variant_reports_dir,
-                    variant_reports_dir.joinpath("all_containers_coverage"),
-                    all_containers_files,
+                    variant_reports_dir.joinpath("all_integrations_coverage"),
+                    integration_files,
                     [],
-                    ["container", "merged", "coverage"],
+                    ["integration", "merged", "coverage"],
                 )
             )
         if coverage_files:

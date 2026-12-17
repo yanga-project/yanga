@@ -71,7 +71,7 @@ def test_component_without_sources_registers_no_report_and_no_lint_target(execut
     assert "net_lint" not in [target.name for target in find_elements_of_type(elements, CMakeCustomTarget)]
 
 
-def test_integration_component_report_is_tagged_as_container_static_analysis(tmp_path: Path, output_dir: Path) -> None:
+def test_integration_component_report_is_tagged_as_integration_static_analysis(tmp_path: Path, output_dir: Path) -> None:
     configs = [
         ComponentConfig(name="CompA", path=Path("compA"), sources=["a.c"]),
         ComponentConfig(name="IntegA", path=Path("integ"), sources=["glue.c"], integrates=["CompA"]),
@@ -81,4 +81,4 @@ def test_integration_component_report_is_tagged_as_container_static_analysis(tmp
     CppCheckCMakeGenerator(execution_context, output_dir).generate()
 
     tags = {entry.target.component_name: set(entry.tags) for entry in execution_context.data_registry.find_data(ReportRelevantFiles)}
-    assert tags == {"CompA": {"component", "CompA", "static-analysis"}, "IntegA": {"container", "IntegA", "static-analysis"}}
+    assert tags == {"CompA": {"component", "CompA", "static-analysis"}, "IntegA": {"integration", "IntegA", "static-analysis"}}
