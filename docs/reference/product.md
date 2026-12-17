@@ -115,6 +115,8 @@ components:
       - "src/my_component.c"
 ```
 
+A header listed under `sources`, such as `"src/my_component.h"`, is not compiled. It gets a source page in the component report, so a sphinx-needs item written in the header is in the report (see `ReportCMakeGenerator` in the [CMake reference](cmake.md)).
+
 ### Component Location
 
 By default, Yanga resolves component file paths relative to the location of the `yanga.yaml` file that defines it. You can override this by specifying a `path` attribute for a component. This path is interpreted as a directory relative to the project's root, providing greater flexibility in organizing your component sources.

@@ -69,6 +69,11 @@ def test_cmake_interface_library():
     assert cmake_library.to_string() == "add_library(header_only_lib INTERFACE )"
 
 
+def test_interface_library_gets_no_compile_options() -> None:
+    cmake_library = CMakeAddLibrary("header_only", compile_options=["-ggdb", "--coverage"])
+    assert cmake_library.to_string() == "add_library(header_only_lib INTERFACE )"
+
+
 def test_cmake_library_with_compile_options():
     files = [Path("lib1.cpp"), Path("lib2.cpp")]
     compile_options = ["-ggdb", "--coverage"]

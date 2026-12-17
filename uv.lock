@@ -437,7 +437,7 @@ wheels = [
 
 [[package]]
 name = "clanguru"
-version = "0.26.0"
+version = "0.27.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "jinja2" },
@@ -448,9 +448,9 @@ dependencies = [
     { name = "pyyaml" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/15/21/8dbc620f65b916ce766feff9595def0839d4f639d1e35df719c74ac55208/clanguru-0.26.0.tar.gz", hash = "sha256:c91471aef719fa3c48d818021fd223426a441bc0d680680089b298c72cb6a4dd", size = 51421, upload-time = "2026-11-24T21:32:00.924Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/68/3a/d432bc4b7f75c1672cc7eba214a22a0f0bb71c5ed6ad53d1a70284748a78/clanguru-0.27.0.tar.gz", hash = "sha256:1179353937c2fdeae4e83d40263667ccdf532adacef1c3fb61ef81af77f32313", size = 51597, upload-time = "2026-12-15T10:04:00.185Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/47/b3/e9628ff920bafa9303e567157b291c6f73ff24a334bc7d2753337f17a7ca/clanguru-0.26.0-py3-none-any.whl", hash = "sha256:274cf6280096d4ab69c1eb7f1f7a8746e2415ecfc7f76d8a90a5231571ad7cc3", size = 54315, upload-time = "2026-11-24T21:31:59.695Z" },
+    { url = "https://files.pythonhosted.org/packages/67/50/9c6426472c8cc111c57830d9871fb5e566f41f729c8e4728f2b483f28f7a/clanguru-0.27.0-py3-none-any.whl", hash = "sha256:e13bcdf69fc3ea9ca9664bc1ae4c7776f0792251ad0b968a80f1245754e31f79", size = 54415, upload-time = "2026-12-15T10:03:58.724Z" },
 ]
 
 [[package]]
@@ -3258,7 +3258,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "clanguru", specifier = ">=0.26,<1" },
+    { name = "clanguru", specifier = ">=0.27,<1" },
     { name = "cookiecutter", specifier = ">=2.1,<3" },
     { name = "customtkinter", specifier = ">=5.2,<6" },
     { name = "gcovr", specifier = ">=8.7,<8.9" },

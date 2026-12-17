@@ -111,7 +111,8 @@ class CMakeAddLibrary(CMakeElement):
 
     def to_string(self) -> str:
         content = f"add_library({self.target_name} {self.type.name} {self._get_files_string()})"
-        if self.compile_options:
+        # An INTERFACE library compiles nothing, and CMake refuses PRIVATE options on it.
+        if self.compile_options and self.type is not LibraryType.INTERFACE:
             content += "\n" + self._add_compile_options()
         return content
 
