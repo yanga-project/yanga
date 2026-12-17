@@ -86,8 +86,9 @@ This generator tests C code with pytest. For each test scope with a `pytest` tes
 A test scope is a component, an integration component or the variant. Its files are in the scope's build folder (the `variant_test` folder for the variant), where `<scope>` is the component name or the variant name:
 
 * `<scope>_pytest.<dll|so|dylib>`: the test library, with coverage.
-* `<scope>_binding.py`: the module a test imports.
-* `<scope>_binding_mocks.c`: the generated C functions that forward to the Python mocks.
+* `<scope>_binding.py`: the module a test imports. For the variant it is `variant_binding.py`, the same name in every variant.
+* `<scope>_binding_mocks.c`: the generated C functions that forward to the Python mocks (`variant_binding_mocks.c` for the variant).
+* `variant_features.py`: only for the variant, one constant per feature that `KConfigGen` resolved; empty without features.
 * `<scope>_pytest_junit.xml`: the JUnit file, registered for the reports.
 
 It also registers the scope's test sources, so the report renders them on the Sources page (see `ReportCMakeGenerator`).

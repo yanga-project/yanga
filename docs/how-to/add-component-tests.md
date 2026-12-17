@@ -177,6 +177,43 @@ A call to a function with no mock set returns zero and is listed in `lib.mocks.u
 
 Run only the pytest tests with `yanga run --platform gtest --target my_component_pytest_test`, or all frameworks of the component with `yanga run --platform gtest --target my_component_test`. A failing test does not fail the build; the result is in the JUnit file and the report. Integration components and variants take a `pytest` block in the same way. The variant runs with `variant_pytest_test`. See the [CMake reference](../reference/cmake.md#pytestcmakegenerator) for the generated files.
 
+#### A pytest test shared by variants
+
+A variant test imports the binding as `variant_binding`, the same name in every variant. It also imports `variant_features`, with one constant per feature of the variant: a bool for a bool symbol, the value for a string, int or hex symbol. The names are the symbol names without the `CONFIG_` prefix. Without a KConfig model the module is empty.
+
+So one test file can run in every variant and check what the features select. Each variant lists it in its `testing` block:
+
+```yaml
+variants:
+  - name: BlinkingVariant
+    components: [light]
+    feature_selection:
+      file: "variants/Blinking/config.txt"
+    testing:
+      - framework: pytest
+        sources:
+          - "test/test_light.py"
+  - name: SteadyVariant
+    components: [light]
+    feature_selection:
+      file: "variants/Steady/config.txt"
+    testing:
+      - framework: pytest
+        sources:
+          - "test/test_light.py"
+```
+
+```python
+import variant_binding
+import variant_features
+
+
+def test_light_blinks_as_selected() -> None:
+    lib = variant_binding.load()
+
+    assert bool(lib.light_is_blinking()) == variant_features.BLINKING
+```
+
 #### Test specs for pytest tests
 
 A pytest test is a spec in the report like a gtest test. Write a need directive in the docstring of the test function. The title is the placeholder `{{ pytest.test }}`:

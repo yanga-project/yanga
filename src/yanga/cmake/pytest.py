@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import sys
 from dataclasses import dataclass
 from functools import cached_property
@@ -12,6 +13,8 @@ from yanga_core.domain.component_resolver import find_testing_block, resolve_inc
 from yanga_core.domain.components import TestingBlock
 from yanga_core.domain.config import MockingConfig
 from yanga_core.domain.execution_context import ExecutionContext, UserRequest, UserRequestScope, UserRequestTarget
+from yanga_core.domain.generated_file import GeneratedFile
+from yanga_core.domain.reports import FeaturesReportRelevantFile
 
 from yanga.cmake.artifacts_locator import CMakeArtifactsLocator
 from yanga.cmake.coverage import CoverageRelevantFile, create_coverage_tracefile_command
@@ -57,6 +60,7 @@ class PytestBindingCreator(CMakeMockupCreator):
     def __init__(
         self,
         name: str,
+        binding_name: str,
         sources: list[Path],
         build_dir: CMakePath,
         object_library_targets: list[str],
@@ -64,7 +68,7 @@ class PytestBindingCreator(CMakeMockupCreator):
         mocking_config: MockingConfig | None,
     ) -> None:
         super().__init__(f"{name}_pytest", sources, build_dir, object_library_targets, f"{name}_pytest_binding", artifacts_locator, mocking_config)
-        self.binding_name = f"{name}_binding"
+        self.binding_name = binding_name
 
     def get_clanguru_arguments(self) -> list[str]:
         return ["bind", "--filename", self.binding_name, "--library-name", self.name]
@@ -158,7 +162,9 @@ class PytestCMakeGenerator(CMakeGenerator):
                 ]
             )
             libraries.append(mockup_library.target_name)
-        binding_creator = PytestBindingCreator(name, sources, build_dir, libraries, self.artifacts_locator, self.mocking_config(testing_block))
+        # A variant test file is shared by variants, so it imports one name.
+        binding_name = f"{component_name}_binding" if component_name else "variant_binding"
+        binding_creator = PytestBindingCreator(name, binding_name, sources, build_dir, libraries, self.artifacts_locator, self.mocking_config(testing_block))
         elements.extend(binding_creator.generate())
         shared_library = CMakeAddLibrary(
             f"{name}_pytest",
@@ -190,10 +196,11 @@ class PytestCMakeGenerator(CMakeGenerator):
         gcov_dir = None if component_name else build_dir.joinpath("pytest_gcov")
         junit_report = build_dir.joinpath(f"{name}_pytest_junit.xml")
         test_files = [CMakePath(source) for source in testing_block.sources]
+        features_module = [] if component_name else [self.write_variant_features(build_dir)]
         execute_tests_command = CMakeCustomCommand(
             "Run pytest, generate JUnit report and return success independent of the test result",
             outputs=[junit_report],
-            depends=[shared_library.target_name, build_dir.joinpath(f"{binding_creator.binding_name}.py"), *test_files],
+            depends=[shared_library.target_name, build_dir.joinpath(f"{binding_creator.binding_name}.py"), *features_module, *test_files],
             commands=[
                 CMakeCommand(
                     "${CMAKE_COMMAND}",
@@ -252,6 +259,18 @@ class PytestCMakeGenerator(CMakeGenerator):
             coverage_target.target_name,
         )
         return elements
+
+    def write_variant_features(self, build_dir: CMakePath) -> CMakePath:
+        """Write the features ``KConfigGen`` registered as constants a variant test imports; empty without features."""
+        module = build_dir.joinpath("variant_features.py")
+        module_path = module.to_path()
+        features_files = self.execution_context.data_registry.find_data(FeaturesReportRelevantFile)
+        features = json.loads(features_files[0].json_config_file.read_text()) if features_files else {}
+        content = "".join(f"{name} = {value!r}\n" for name, value in features.items())
+        # An unchanged module keeps its time stamp, so the variant tests do not run again.
+        if not module_path.exists() or module_path.read_text(encoding="utf-8") != content:
+            GeneratedFile(module_path, content).to_file()
+        return module
 
     def mocking_config(self, testing_block: TestingBlock) -> MockingConfig | None:
         """Merge the block's ``config.mocking`` over the platform mocking; the binding needs the mocks, so they cannot be disabled."""
