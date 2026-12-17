@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.53.0 (2026-12-17)
+
+### Features
+
+- No merged results for containers, tag and targets named integration (yanga-019) ([`7bae4a6`](https://github.com/yanga-project/yanga/commit/7bae4a689c9f30f4a497e64f12ac425121b809b6))
+
 ## v2.52.0 (2026-11-29)
 
 ### Features
