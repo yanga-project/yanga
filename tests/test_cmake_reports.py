@@ -286,3 +286,56 @@ def test_report_builds_get_the_pytest_folders_on_the_python_path(tmp_path: Path,
         [sphinx_build] = [cmd for cmd in find_target(elements, name).commands if "sphinx-build" in [str(arg) for arg in cmd.arguments]]
         env_arguments = [str(arg).replace("${CMAKE_BUILD_DIR}", output_dir.as_posix()) for arg in sphinx_build.arguments]
         assert [arg for arg in env_arguments if arg.startswith("PYTHONPATH=")] == expected
+
+
+def header_source_arguments(elements: list[Any], source_name: str) -> list[str]:
+    [command] = [
+        cmd
+        for cmd in assert_element_of_type(elements, CMakeCustomTarget, lambda target: target.name == "CompA_docs").commands
+        if Path(str(cmd.arguments[cmd.arguments.index("--source-file") + 1])).name == source_name
+    ]
+    return [Path(str(command.arguments[index + 1])).name for index, argument in enumerate(command.arguments) if argument == "--header-source"]
+
+
+@pytest.mark.parametrize(
+    ("sources", "expected_header_sources"),
+    [
+        (["compA.c", "compA.h"], ["compA.c"]),
+        (["compA.c", "compA_io.cpp", "compA.h"], ["compA.c", "compA_io.cpp"]),
+        (["compA.h"], []),
+    ],
+    ids=["one-source", "several-sources", "header-only"],
+)
+def test_header_gets_a_page_with_the_compile_options_of_the_component_sources(tmp_path: Path, output_dir: Path, sources: list[str], expected_header_sources: list[str]) -> None:
+    configs = [ComponentConfig(name="CompA", path=Path("compA"), sources=sources)]
+    execution_context = make_execution_context(tmp_path, configs)
+
+    elements = ReportCMakeGenerator(execution_context, output_dir).create_components_cmake_elements()
+
+    assert header_source_arguments(elements, "compA.h") == expected_header_sources
+    for source in expected_header_sources:
+        assert header_source_arguments(elements, source) == []
+    entry = assert_element_of_type(
+        execution_context.data_registry.find_data(ReportRelevantFiles), ReportRelevantFiles, lambda elem: elem.file_type == ReportRelevantFileType.SOURCES
+    )
+    assert "compA.h.md" in [file.name for file in entry.all_files]
+
+
+def test_header_of_excluded_productive_code_gets_no_page(tmp_path: Path, output_dir: Path) -> None:
+    configs = [ComponentConfig(name="CompA", path=Path("compA"), sources=["compA.c", "compA.h"], docs=DocsConfig(sources=["index.md"], exclude_productive_code=True))]
+    execution_context = make_execution_context(tmp_path, configs)
+
+    elements = ReportCMakeGenerator(execution_context, output_dir).create_components_cmake_elements()
+
+    assert assert_element_of_type(elements, CMakeCustomTarget, lambda target: target.name == "CompA_docs").commands == []
+
+
+def test_source_pages_keep_their_code_out_of_the_jinja_pass(tmp_path: Path, output_dir: Path) -> None:
+    configs = [ComponentConfig(name="CompA", path=Path("compA"), sources=["compA.c", "compA.h"])]
+    execution_context = make_execution_context(tmp_path, configs)
+
+    elements = ReportCMakeGenerator(execution_context, output_dir).create_components_cmake_elements()
+
+    commands = assert_element_of_type(elements, CMakeCustomTarget, lambda target: target.name == "CompA_docs").commands
+    assert len(commands) == 2
+    assert all("--jinja-raw-tags" in command.arguments for command in commands)

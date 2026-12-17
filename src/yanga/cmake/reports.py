@@ -7,6 +7,7 @@ from typing import Any
 from mashumaro import DataClassDictMixin
 from pypeline_semantic_release.check_ci_context import CIContext
 from yanga_core.docs.sphinx import SphinxConfig
+from yanga_core.domain.component_resolver import HEADER_SUFFIXES
 from yanga_core.domain.execution_context import ExecutionContext, UserRequest, UserRequestScope, UserRequestTarget
 from yanga_core.domain.generated_file import GeneratedFile
 from yanga_core.domain.publish_manifest import PublishedFile, PublishKind
@@ -18,6 +19,9 @@ from yanga.cmake.generator import CMakeGenerator, report_level
 from yanga.cmake.pytest import PYTEST_FRAMEWORK
 from yanga.cmake.sphinx_test_report import TestResultFile
 from yanga.commands.source_links import SourceLinkStrategy
+
+#: Suffixes of the C and C++ sources whose compile options a header page uses.
+C_AND_CPP_SUFFIXES = (".c", ".cc", ".cpp", ".cxx")
 
 
 @dataclass
@@ -208,6 +212,9 @@ class ReportCMakeGenerator(CMakeGenerator):
             source_files: list[CMakePath] = []
             if not (component.docs and component.docs.exclude_productive_code):
                 source_files.extend([CMakePath(source) for source in component.sources])
+                source_files.extend([CMakePath(header) for header in component.header_sources])
+            # A header has no compilation database entry: it takes the compile options of the component's own sources.
+            header_source_arguments = [argument for source in component.own_sources if source.suffix in C_AND_CPP_SUFFIXES for argument in ("--header-source", CMakePath(source))]
 
             # The test sources the test generators built for the component, as registered with their results
             for test_result in self.execution_context.data_registry.find_data(TestResultFile):
@@ -250,7 +257,10 @@ class ReportCMakeGenerator(CMakeGenerator):
                                     self.artifacts_locator.get_build_artifact(BuildArtifact.COMPILE_COMMANDS),
                                     "--format",
                                     "myst",
+                                    # The report renders every page with Jinja; code, such as an inactive `{{ gtest.test }}`, must stay as it is.
+                                    "--jinja-raw-tags",
                                     *self.source_links_flags(),
+                                    *(header_source_arguments if source_file.to_path().suffix in HEADER_SUFFIXES else []),
                                 ],
                             )
                             for source_file, output_md in clanguru_pages
