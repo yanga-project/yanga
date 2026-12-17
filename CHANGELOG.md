@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.54.0 (2026-12-17)
+
+### Features
+
+- Header source pages and the clanguru 0.27 page layout (yanga-020) ([`7731be8`](https://github.com/yanga-project/yanga/commit/7731be859e0e0c8f197a36a20f475369edf8ade0))
+- Variant tests import variant_binding and variant_features (yanga-021) ([`04c5a75`](https://github.com/yanga-project/yanga/commit/04c5a753d364c0af9a3affc27fb1716371b60fc8))
+
 ## v2.53.0 (2026-12-17)
 
 ### Features
